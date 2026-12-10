@@ -401,5 +401,83 @@
   ],
   "answer": 0,
   "explain": "Every app follows a trigger: that's its strength. But someone reading the app's code doesn't see it, a bug in it shows far from its cause, and each change to the table means reading its triggers. Keep triggers short (a history, a guard), keep their CREATE TRIGGER in git like other code, and use CHECK or NOT NULL for simple rules."
+ },
+ {
+  "id": "sql-2-24",
+  "level": 2,
+  "q": "You made a view customer_totals from orders and customers. A new order comes in. What does the view show?",
+  "choices": [
+   "The new order too: it runs its query at each read",
+   "The old totals, until you refresh the view",
+   "Nothing: a view is emptied when a table changes",
+   "An error: the view must be created again"
+  ],
+  "answer": 0,
+  "explain": "A view is a saved query, not a copy: SQLite stores only its text and runs it each time you read it, on the tables as they are now. So nothing goes stale and there is nothing to refresh. The other side: nothing is stored either, so a view is never faster than the query it holds."
+ },
+ {
+  "id": "sql-2-25",
+  "level": 2,
+  "q": "Three reports each paste the same long join to compute what a customer spent. What does a view give them?",
+  "choices": [
+   "One named query: fix it once, every report gets it",
+   "Faster reports, because the result is saved",
+   "A backup copy of the two tables",
+   "A way to hide the tables from other users in SQLite"
+  ],
+  "answer": 0,
+  "explain": "With a view, the rule \"what a customer spent\" is written in one place, and each report reads customer_totals. A fix in the view reaches all of them. It is not faster: the query runs at each read. And SQLite has no users, so a view hides nothing there; PostgreSQL can let a user read a view but not its tables."
+ },
+ {
+  "id": "sql-3-22",
+  "level": 3,
+  "q": "In SQLite, a view reads the table orders. Someone runs DROP TABLE orders. What happens?",
+  "choices": [
+   "The drop works; the view fails at its next read",
+   "SQLite refuses: a view uses the table",
+   "The view is dropped with the table",
+   "The view keeps showing the old rows"
+  ],
+  "answer": 0,
+  "explain": "SQLite doesn't stop a DROP TABLE that a view needs, and doesn't warn. The view stays, and its next reader gets: no such table: main.orders. That reader may be a report at night, far from the person who dropped the table. So before dropping or rebuilding a table, look for the views that read it."
+ },
+ {
+  "id": "sql-3-23",
+  "level": 3,
+  "q": "You want to change the query of a view in SQLite. What do you do?",
+  "choices": [
+   "DROP VIEW then CREATE VIEW, in one transaction",
+   "CREATE OR REPLACE VIEW, as in PostgreSQL",
+   "ALTER VIEW with the new query",
+   "UPDATE the view's row in sqlite_schema"
+  ],
+  "answer": 0,
+  "explain": "SQLite has no CREATE OR REPLACE VIEW and no ALTER VIEW: you drop it and create it again. Between BEGIN; and COMMIT; no reader finds it missing, and you can read the new view (and the views built on it) first. Wrong? ROLLBACK; brings the old one back. Editing sqlite_schema by hand can break the whole file."
+ },
+ {
+  "id": "sql-3-24",
+  "level": 3,
+  "q": "A view is made with SELECT * FROM orders. Later a column paid is added to orders. In SQLite, what does the view show?",
+  "choices": [
+   "The new column paid too",
+   "The old columns only, frozen at creation",
+   "An error until the view is created again",
+   "Only the column paid"
+  ],
+  "answer": 0,
+  "explain": "SQLite keeps the text of the view and expands * again at each read, so the view follows the table: a program that reads 4 columns now gets 5. PostgreSQL does the opposite: it freezes the column list when the view is created. In both cases the cure is the same: name the columns in a view."
+ },
+ {
+  "id": "sql-3-25",
+  "level": 3,
+  "q": "A column of the view customer_totals must be renamed, and three programs read it. What is the safe way?",
+  "choices": [
+   "Make customer_totals_v2, move readers, drop the old",
+   "Rename it in place and fix the programs that fail",
+   "Add the new column and never remove the old one",
+   "Ask SQLite which programs read the view"
+  ],
+  "answer": 0,
+  "explain": "A change that breaks readers doesn't go in place. A new version next to the old one lets each program move when it is ready and be tested. Then, when nobody reads the old view, drop it. sqlite_schema holds the text of every view, so you can search it for the name; your programs and reports are not there: keep a list of who reads each view."
  }
 ]

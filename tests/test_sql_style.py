@@ -37,6 +37,14 @@ def fixture(path):
                      "CREATE TABLE books (title TEXT, year INTEGER);"
                      "CREATE TABLE loot (item TEXT, rarity TEXT, gold INTEGER);"
                      "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, last_login TEXT);")
+    for le in lesson.load("en"):                    # the views lessons create, so reading them runs too
+        for page in le["pages"]:
+            for stmt in page.get("sql", []):
+                view = re.match(r"CREATE VIEW (\w+)", stmt)
+                if view:
+                    db.execute(f"DROP VIEW IF EXISTS {view.group(1)};")
+                    db.execute(stmt)
+    db.commit()
     db.close()
 
 
@@ -127,6 +135,7 @@ def fight_samples(seeds=range(2)):
 def runs(db, stmt):
     """None when SQLite accepts the statement (prepared on db, not run), else its error."""
     stmt = stmt.removesuffix(";")
+    stmt = re.sub(r"^CREATE VIEW \w+ AS ", "", stmt)     # SQLite doesn't check a view's names: check its query
     try:
         if re.match(r"CREATE TABLE", stmt, re.I):
             con = sqlite3.connect(":memory:")

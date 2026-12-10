@@ -401,5 +401,83 @@
   ],
   "answer": 0,
   "explain": "Toutes les applis suivent un trigger : c'est sa force. Mais qui lit le code de l'appli ne le voit pas, un bug dedans se montre loin de sa cause, et chaque changement de la table oblige à relire ses triggers. Garde des triggers courts (un historique, un garde-fou), leur CREATE TRIGGER dans git comme le reste du code, et CHECK ou NOT NULL pour les règles simples."
+ },
+ {
+  "id": "sql-2-24",
+  "level": 2,
+  "q": "Tu as créé une vue customer_totals à partir de orders et customers. Une nouvelle commande arrive. Que montre la vue ?",
+  "choices": [
+   "Aussi la nouvelle : elle refait sa requête à chaque lecture",
+   "Les anciens totaux, jusqu'à ce qu'on rafraîchisse la vue",
+   "Rien : une vue se vide quand une table change",
+   "Une erreur : il faut recréer la vue"
+  ],
+  "answer": 0,
+  "explain": "Une vue est une requête enregistrée, pas une copie : SQLite garde seulement son texte et la relance à chaque lecture, sur les tables telles qu'elles sont. Rien ne vieillit, rien à rafraîchir. Le revers : rien n'est stocké non plus, donc une vue n'est jamais plus rapide que sa requête."
+ },
+ {
+  "id": "sql-2-25",
+  "level": 2,
+  "q": "Trois rapports recopient chacun la même longue jointure pour calculer ce qu'un client a dépensé. Qu'apporte une vue ?",
+  "choices": [
+   "Une requête nommée : corrigée une fois, pour tous",
+   "Des rapports plus rapides, car le résultat est stocké",
+   "Une copie de sauvegarde des deux tables",
+   "Un moyen de cacher les tables aux autres comptes (SQLite)"
+  ],
+  "answer": 0,
+  "explain": "Avec une vue, la règle « ce qu'un client a dépensé » est écrite à un seul endroit, et chaque rapport lit customer_totals. Une correction dans la vue les touche tous. Ce n'est pas plus rapide : la requête tourne à chaque lecture. Et SQLite n'a pas de comptes, donc une vue n'y cache rien ; PostgreSQL peut laisser lire une vue sans ses tables."
+ },
+ {
+  "id": "sql-3-22",
+  "level": 3,
+  "q": "Dans SQLite, une vue lit la table orders. Quelqu'un lance DROP TABLE orders. Que se passe-t-il ?",
+  "choices": [
+   "La suppression marche ; la vue échoue à la lecture suivante",
+   "SQLite refuse : une vue utilise la table",
+   "La vue est supprimée avec la table",
+   "La vue continue de montrer les anciennes lignes"
+  ],
+  "answer": 0,
+  "explain": "SQLite n'empêche pas un DROP TABLE dont une vue a besoin, et ne prévient pas. La vue reste, et son prochain lecteur reçoit : no such table: main.orders. Ce lecteur peut être un rapport de nuit, loin de celui qui a supprimé la table. Alors avant de supprimer ou refaire une table, cherche les vues qui la lisent."
+ },
+ {
+  "id": "sql-3-23",
+  "level": 3,
+  "q": "Tu veux changer la requête d'une vue dans SQLite. Que fais-tu ?",
+  "choices": [
+   "DROP VIEW puis CREATE VIEW, dans une transaction",
+   "CREATE OR REPLACE VIEW, comme dans PostgreSQL",
+   "ALTER VIEW avec la nouvelle requête",
+   "UPDATE de la ligne de la vue dans sqlite_schema"
+  ],
+  "answer": 0,
+  "explain": "SQLite n'a ni CREATE OR REPLACE VIEW ni ALTER VIEW : tu supprimes la vue et tu la recrées. Entre BEGIN; et COMMIT; aucun lecteur ne la trouve absente, et tu peux d'abord lire la nouvelle vue (et celles bâties dessus). Erreur ? ROLLBACK; remet l'ancienne. Modifier sqlite_schema à la main peut casser tout le fichier."
+ },
+ {
+  "id": "sql-3-24",
+  "level": 3,
+  "q": "Une vue est faite avec SELECT * FROM orders. Plus tard on ajoute une colonne paid à orders. Dans SQLite, que montre la vue ?",
+  "choices": [
+   "Aussi la nouvelle colonne paid",
+   "Les anciennes colonnes seulement, figées à la création",
+   "Une erreur tant que la vue n'est pas recréée",
+   "Seulement la colonne paid"
+  ],
+  "answer": 0,
+  "explain": "SQLite garde le texte de la vue et redéveloppe * à chaque lecture : la vue suit la table, et un programme qui lit 4 colonnes en reçoit 5. PostgreSQL fait l'inverse : il fige la liste des colonnes à la création de la vue. Dans les deux cas, le remède est le même : nomme les colonnes dans une vue."
+ },
+ {
+  "id": "sql-3-25",
+  "level": 3,
+  "q": "Une colonne de la vue customer_totals doit changer de nom, et trois programmes la lisent. Quelle est la façon sûre ?",
+  "choices": [
+   "Créer customer_totals_v2, migrer, supprimer l'ancienne",
+   "La renommer sur place et corriger ce qui casse",
+   "Ajouter la nouvelle colonne, ne jamais retirer l'ancienne",
+   "Demander à SQLite quels programmes lisent la vue"
+  ],
+  "answer": 0,
+  "explain": "Un changement qui casse les lecteurs ne se fait pas sur place. Une nouvelle version à côté de l'ancienne laisse chaque programme passer quand il est prêt, et être testé. Puis, quand plus personne ne lit l'ancienne vue, supprime-la. sqlite_schema garde le texte de chaque vue, tu peux y chercher le nom ; tes programmes et rapports n'y sont pas : tiens la liste des lecteurs."
  }
 ]

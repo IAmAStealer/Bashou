@@ -1,0 +1,255 @@
+{
+ "id": "sql_view",
+ "order": 434,
+ "skill": "sql",
+ "after": [
+  "sql_join"
+ ],
+ "opens": "read",
+ "masters": [
+  "answered sql_view 3"
+ ],
+ "questions": [
+  "sql-2-24",
+  "sql-2-25",
+  "sql-3-22",
+  "sql-3-23",
+  "sql-3-24",
+  "sql-3-25"
+ ],
+ "recall": [
+  "sql-2-24",
+  "sql-2-25"
+ ],
+ "title": "SQL: views, saved queries to look after",
+ "summary": "CREATE VIEW gives a query a name. Why it helps, and why changing the tables under it is the hard part.",
+ "pages": [
+  {
+   "scheme": [
+    " CREATE VIEW customer_totals AS",
+    "   SELECT customers.id, customers.name,",
+    "          SUM(orders.total) AS spent",
+    "   FROM orders JOIN customers",
+    "     ON orders.customer_id = customers.id",
+    "   GROUP BY customers.id;"
+   ],
+   "point": 0,
+   "mark": [
+    "CREATE VIEW customer_totals"
+   ],
+   "text": [
+    "The join of the last lesson is long, and you type it again and again. CREATE VIEW gives it a name, and the database keeps it.",
+    "",
+    "Then you read the view like a table:",
+    "$ sqlite3 shop.db \"SELECT name, spent FROM customer_totals ORDER BY spent DESC;\""
+   ],
+   "sql": [
+    "CREATE VIEW customer_totals AS SELECT customers.id, customers.name, SUM(orders.total) AS spent FROM orders JOIN customers ON orders.customer_id = customers.id GROUP BY customers.id;",
+    "SELECT name, spent FROM customer_totals ORDER BY spent DESC;"
+   ]
+  },
+  {
+   "scheme": [
+    " tables (rows on disk)     view (text only)",
+    " customers ─┐",
+    "            ├──▶ customer_totals",
+    " orders ────┘     the SELECT, run at each read",
+    "",
+    " new order: Bo, 40",
+    " name   spent",
+    " Ada    55",
+    " Bo     52        ← already counted"
+   ],
+   "point": 8,
+   "mark": [
+    "52",
+    "text only"
+   ],
+   "text": [
+    "A view is a saved query, not a copy: SQLite keeps only its text.",
+    "",
+    "- Each read runs the query again, on the tables of now: a new order shows at once.",
+    "- Nothing is stored, so a view is not faster than its query.",
+    "- Read-only: an INSERT fails, unless an INSTEAD OF trigger takes it."
+   ]
+  },
+  {
+   "scheme": [
+    " report.py ──┐",
+    " dashboard ──┼──▶ customer_totals ──▶ customers",
+    " month.sql ──┘                    ──▶ orders"
+   ],
+   "point": 1,
+   "mark": [
+    "customer_totals"
+   ],
+   "text": [
+    "Why use one? Many readers need the same answer.",
+    "",
+    "- One name for one rule: \"what a customer spent\" is written once, not in three places.",
+    "- A fix in the view reaches every reader at once.",
+    "- Readers see name and spent, not the join behind it.",
+    "- PostgreSQL can let a user read a view and not its tables. SQLite has no users: a view hides nothing there."
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals ──uses──▶ orders.total",
+    "",
+    " ALTER TABLE orders DROP COLUMN total;",
+    " ✘ error in view customer_totals after",
+    "   drop column: no such column: orders.total",
+    "",
+    " DROP TABLE orders;          (works, no warning)",
+    " SELECT name, spent FROM customer_totals;",
+    " ✘ no such table: main.orders"
+   ],
+   "point": 6,
+   "mark": [
+    "works, no warning"
+   ],
+   "text": [
+    "The hard part: the view depends on its tables, and SQLite only half watches them.",
+    "",
+    "- DROP COLUMN (needs SQLite 3.35+) refuses a column a view uses.",
+    "- DROP TABLE says nothing. The view fails at its next read, and every RENAME then fails with: error in view customer_totals.",
+    "- CREATE VIEW doesn't check names: read a new view once."
+   ],
+   "sql": [
+    "SELECT name, spent FROM customer_totals;"
+   ]
+  },
+  {
+   "scheme": [
+    " CREATE VIEW all_orders AS SELECT * FROM orders;",
+    "",
+    " ALTER TABLE orders ADD COLUMN paid INTEGER;",
+    " all_orders: id customer_id product total paid",
+    "                                          ▲ new",
+    " ALTER TABLE orders",
+    "   RENAME COLUMN total TO amount;",
+    " all_orders: id customer_id product amount paid",
+    " customer_totals: still works, rewritten"
+   ],
+   "point": 4,
+   "mark": [
+    "paid",
+    "amount"
+   ],
+   "text": [
+    "Some changes don't break the view: they change it, silently.",
+    "",
+    "- SQLite expands SELECT * again at each read: the view follows the table. A program that reads 4 columns now gets 5.",
+    "- RENAME COLUMN rewrites the views that name it. But all_orders now says amount: a reader asking for total fails.",
+    "- PostgreSQL freezes the * list when the view is created. Either way: name the columns in a view."
+   ],
+   "sql": [
+    "CREATE VIEW all_orders AS SELECT * FROM orders;"
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals ──▶ big_spenders ──▶ report.py",
+    "",
+    " CREATE VIEW big_spenders AS",
+    "   SELECT name, spent FROM customer_totals",
+    "   WHERE spent > 50;",
+    "",
+    " DROP VIEW customer_totals;   (works, no warning)",
+    " SELECT name FROM big_spenders;",
+    " ✘ no such table: main.customer_totals"
+   ],
+   "point": 6,
+   "mark": [
+    "big_spenders"
+   ],
+   "text": [
+    "A view can read another view. Handy, but it makes a chain.",
+    "",
+    "- Change the bottom view, and every view above it changes or breaks too.",
+    "- SQLite lets you drop a view that others use.",
+    "- Keep chains short: one or two steps."
+   ],
+   "sql": [
+    "CREATE VIEW big_spenders AS SELECT name, spent FROM customer_totals WHERE spent > 50;",
+    "SELECT name FROM big_spenders;"
+   ]
+  },
+  {
+   "scheme": [
+    " BEGIN;",
+    " DROP VIEW customer_totals;",
+    " CREATE VIEW customer_totals AS",
+    "   SELECT customers.id, customers.name,",
+    "          SUM(orders.total) AS spent,",
+    "          COUNT(orders.id) AS order_count",
+    "   FROM orders JOIN customers",
+    "     ON orders.customer_id = customers.id",
+    "   GROUP BY customers.id;",
+    " SELECT name FROM big_spenders;",
+    " COMMIT;"
+   ],
+   "point": 1,
+   "mark": [
+    "DROP VIEW",
+    "COUNT(orders.id) AS order_count"
+   ],
+   "text": [
+    "SQLite has no CREATE OR REPLACE VIEW (PostgreSQL has): drop it, create it again.",
+    "",
+    "- In one transaction, readers never find it missing.",
+    "- Read it and the views above it before COMMIT. Wrong? ROLLBACK;",
+    "- Keep the columns others read (name, spent); add new ones."
+   ],
+   "sql": [
+    "DROP VIEW customer_totals;",
+    "CREATE VIEW customer_totals AS SELECT customers.id, customers.name, SUM(orders.total) AS spent, COUNT(orders.id) AS order_count FROM orders JOIN customers ON orders.customer_id = customers.id GROUP BY customers.id;",
+    "SELECT name FROM big_spenders;"
+   ]
+  },
+  {
+   "scheme": [
+    " who reads customer_totals?",
+    "",
+    " in the database   big_spenders",
+    " outside it        report.py, dashboard,",
+    "                   month.sql … nobody knows"
+   ],
+   "point": 4,
+   "mark": [
+    "nobody knows"
+   ],
+   "text": [
+    "Before you change a view, find who reads it: views and triggers. Ask SQLite:",
+    "$ sqlite3 shop.db \"SELECT type, name FROM sqlite_schema WHERE type IN ('view', 'trigger') AND name <> 'customer_totals' AND sql LIKE '%customer_totals%';\"",
+    "",
+    "- LIKE searches text: it also finds customer_totals_v2 or a comment. Read each hit.",
+    "- Programs and reports outside it: search their code for the name, and ask the people who use them."
+   ],
+   "sql": [
+    "SELECT type, name FROM sqlite_schema WHERE type IN ('view', 'trigger') AND name <> 'customer_totals' AND sql LIKE '%customer_totals%';"
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals     ◀── month.sql (not moved yet)",
+    " customer_totals_v2  ◀── report.py, dashboard",
+    "",
+    " 1. create _v2 next to the old view",
+    " 2. move the readers one by one",
+    " 3. nobody reads the old one? drop it"
+   ],
+   "point": 1,
+   "mark": [
+    "customer_totals_v2"
+   ],
+   "text": [
+    "A change that breaks readers (a column renamed or removed) doesn't go in place. Make a new version next to the old one.",
+    "",
+    "- Each reader moves when it's ready, and is tested on the new view.",
+    "- The old view stays until its last reader is gone.",
+    "- Write down who reads each view: it's the list you'll need next time."
+   ]
+  }
+ ]
+}

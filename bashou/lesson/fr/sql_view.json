@@ -1,0 +1,211 @@
+{
+ "title": "SQL : les vues, des requêtes à entretenir",
+ "summary": "CREATE VIEW donne un nom à une requête. À quoi ça sert, et pourquoi changer les tables dessous est le plus dur.",
+ "pages": [
+  {
+   "scheme": [
+    " CREATE VIEW customer_totals AS",
+    "   SELECT customers.id, customers.name,",
+    "          SUM(orders.total) AS spent",
+    "   FROM orders JOIN customers",
+    "     ON orders.customer_id = customers.id",
+    "   GROUP BY customers.id;"
+   ],
+   "point": 0,
+   "mark": [
+    "CREATE VIEW customer_totals"
+   ],
+   "text": [
+    "La jointure de la leçon précédente est longue, et tu la retapes sans cesse. CREATE VIEW lui donne un nom, et la base la garde.",
+    "",
+    "Ensuite tu lis la vue comme une table :",
+    "$ sqlite3 shop.db \"SELECT name, spent FROM customer_totals ORDER BY spent DESC;\""
+   ]
+  },
+  {
+   "scheme": [
+    " tables (lignes sur disque)  vue (texte seul)",
+    " customers ─┐",
+    "            ├──▶ customer_totals",
+    " orders ────┘     le SELECT, à chaque lecture",
+    "",
+    " nouvelle commande : Bo, 40",
+    " name   spent",
+    " Ada    55",
+    " Bo     52        ← déjà comptée"
+   ],
+   "point": 8,
+   "mark": [
+    "52",
+    "texte seul"
+   ],
+   "text": [
+    "Une vue est une requête enregistrée (son texte), pas une copie.",
+    "",
+    "- Chaque lecture relance la requête : la commande neuve est déjà là.",
+    "- Rien n'est stocké : une vue n'est pas plus rapide que sa requête.",
+    "- Lecture seule : SQLite refuse un INSERT, sauf si un trigger INSTEAD OF le prend."
+   ]
+  },
+  {
+   "scheme": [
+    " report.py ──┐",
+    " dashboard ──┼──▶ customer_totals ──▶ customers",
+    " month.sql ──┘                    ──▶ orders"
+   ],
+   "point": 1,
+   "mark": [
+    "customer_totals"
+   ],
+   "text": [
+    "Pourquoi une vue ? Plusieurs lecteurs ont besoin de la même réponse.",
+    "",
+    "- Un nom pour une règle : « ce qu'un client a dépensé » est écrit une fois, pas à trois endroits.",
+    "- Une correction dans la vue touche tous les lecteurs d'un coup.",
+    "- Les lecteurs voient name et spent, pas la jointure derrière.",
+    "- PostgreSQL peut laisser un compte lire une vue sans ses tables. SQLite n'a pas de comptes : une vue n'y cache rien."
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals ──utilise──▶ orders.total",
+    "",
+    " ALTER TABLE orders DROP COLUMN total;",
+    " ✘ error in view customer_totals after",
+    "   drop column: no such column: orders.total",
+    "",
+    " DROP TABLE orders;      (ça marche, sans alerte)",
+    " SELECT name, spent FROM customer_totals;",
+    " ✘ no such table: main.orders"
+   ],
+   "point": 6,
+   "mark": [
+    "ça marche, sans alerte"
+   ],
+   "text": [
+    "Le plus dur : la vue dépend de ses tables, et SQLite ne les surveille qu'à moitié.",
+    "",
+    "- DROP COLUMN (SQLite 3.35+) refuse une colonne qu'une vue utilise.",
+    "- DROP TABLE ne dit rien. La vue échoue à sa prochaine lecture, et tout RENAME échoue ensuite : error in view customer_totals.",
+    "- CREATE VIEW ne vérifie pas les noms : lis une nouvelle vue une fois."
+   ]
+  },
+  {
+   "scheme": [
+    " CREATE VIEW all_orders AS SELECT * FROM orders;",
+    "",
+    " ALTER TABLE orders ADD COLUMN paid INTEGER;",
+    " all_orders: id customer_id product total paid",
+    "                                          ▲ neuve",
+    " ALTER TABLE orders",
+    "   RENAME COLUMN total TO amount;",
+    " all_orders: id customer_id product amount paid",
+    " customer_totals : marche encore, réécrite"
+   ],
+   "point": 4,
+   "mark": [
+    "paid",
+    "amount"
+   ],
+   "text": [
+    "Certains changements ne cassent pas la vue : ils la changent en douce.",
+    "",
+    "- SQLite redéveloppe SELECT * à chaque lecture : qui lisait 4 colonnes en reçoit 5.",
+    "- RENAME COLUMN réécrit les vues. Mais all_orders dit amount : qui demande total échoue.",
+    "- PostgreSQL fige le * à la création. Nomme toujours les colonnes."
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals ──▶ big_spenders ──▶ report.py",
+    "",
+    " CREATE VIEW big_spenders AS",
+    "   SELECT name, spent FROM customer_totals",
+    "   WHERE spent > 50;",
+    "",
+    " DROP VIEW customer_totals;  (marche, sans alerte)",
+    " SELECT name FROM big_spenders;",
+    " ✘ no such table: main.customer_totals"
+   ],
+   "point": 6,
+   "mark": [
+    "big_spenders"
+   ],
+   "text": [
+    "Une vue peut lire une autre vue. Pratique, mais ça fait une chaîne.",
+    "",
+    "- Change la vue du bas, et chaque vue au-dessus change ou casse aussi.",
+    "- SQLite te laisse supprimer une vue que d'autres utilisent.",
+    "- Garde des chaînes courtes : un ou deux étages."
+   ]
+  },
+  {
+   "scheme": [
+    " BEGIN;",
+    " DROP VIEW customer_totals;",
+    " CREATE VIEW customer_totals AS",
+    "   SELECT customers.id, customers.name,",
+    "          SUM(orders.total) AS spent,",
+    "          COUNT(orders.id) AS order_count",
+    "   FROM orders JOIN customers",
+    "     ON orders.customer_id = customers.id",
+    "   GROUP BY customers.id;",
+    " SELECT name FROM big_spenders;",
+    " COMMIT;"
+   ],
+   "point": 1,
+   "mark": [
+    "DROP VIEW",
+    "COUNT(orders.id) AS order_count"
+   ],
+   "text": [
+    "SQLite n'a pas CREATE OR REPLACE VIEW (PostgreSQL l'a) : supprime, puis recrée.",
+    "",
+    "- Dans une transaction, aucun lecteur ne la trouve absente.",
+    "- Lis-la, et celles au-dessus, avant COMMIT. Un souci ? ROLLBACK;",
+    "- Garde les colonnes lues ailleurs (name, spent) ; ajoute les nouvelles."
+   ]
+  },
+  {
+   "scheme": [
+    " qui lit customer_totals ?",
+    "",
+    " dans la base      big_spenders",
+    " hors de la base   report.py, dashboard,",
+    "                   month.sql … personne ne sait"
+   ],
+   "point": 4,
+   "mark": [
+    "personne ne sait"
+   ],
+   "text": [
+    "Avant de changer une vue, trouve qui la lit : vues et triggers. Demande à SQLite :",
+    "$ sqlite3 shop.db \"SELECT type, name FROM sqlite_schema WHERE type IN ('view', 'trigger') AND name <> 'customer_totals' AND sql LIKE '%customer_totals%';\"",
+    "",
+    "- LIKE cherche du texte : il trouve aussi customer_totals_v2 ou un commentaire. Lis chaque résultat.",
+    "- Programmes et rapports hors de la base : cherche le nom dans leur code, et demande à ceux qui s'en servent."
+   ]
+  },
+  {
+   "scheme": [
+    " customer_totals     ◀── month.sql (pas encore)",
+    " customer_totals_v2  ◀── report.py, dashboard",
+    "",
+    " 1. crée _v2 à côté de l'ancienne vue",
+    " 2. déplace les lecteurs un par un",
+    " 3. plus personne sur l'ancienne ? supprime-la"
+   ],
+   "point": 1,
+   "mark": [
+    "customer_totals_v2"
+   ],
+   "text": [
+    "Un changement qui casse les lecteurs (colonne renommée ou retirée) ne se fait pas sur place. Crée une nouvelle version à côté de l'ancienne.",
+    "",
+    "- Chaque lecteur passe quand il est prêt, et il est testé sur la nouvelle vue.",
+    "- L'ancienne vue reste jusqu'au départ de son dernier lecteur.",
+    "- Note qui lit chaque vue : c'est la liste qu'il te faudra la prochaine fois."
+   ]
+  }
+ ]
+}
