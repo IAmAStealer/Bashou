@@ -1,0 +1,143 @@
+{
+ "title": "Outils d'IA : agents et sous-agents",
+ "summary": "Confie une tâche à un autre agent : un fork ou un agent neuf, une bonne consigne, un relecteur au regard neuf, et un résumé que tu vérifies.",
+ "pages": [
+  {
+   "scheme": [
+    " session principale           sous-agent",
+    " ┌────────────────┐  tâche   ┌──────────────┐",
+    " │ ta discussion  │ ───────▶ │ son propre   │",
+    " │ fichiers lus   │          │ contexte     │",
+    " │ décisions      │ ◀─────── │ lit, lance   │",
+    " └────────────────┘  résumé  └──────────────┘"
+   ],
+   "point": 2,
+   "mark": [
+    "tâche",
+    "résumé"
+   ],
+   "text": [
+    "Un outil d'IA pour coder peut confier une partie du travail à un autre agent : un sous-agent. Il travaille dans sa propre fenêtre de contexte, puis renvoie un résumé.",
+    "",
+    "- Tout ce qu'il a lu et lancé reste dans son contexte, pas dans le tien.",
+    "- Tu ne reçois que le résultat : quelques lignes au lieu de centaines.",
+    "- Claude Code les appelle subagents ; d'autres outils ont des agents ou des tâches qui marchent pareil."
+   ]
+  },
+  {
+   "scheme": [
+    " fork                      agent neuf",
+    " ┌──────────────┐          ┌──────────────┐",
+    " │ toute ta     │          │ fichiers     │",
+    " │ discussion   │          │ chargés      │",
+    " │ + la tâche   │          │ + la consigne│",
+    " └──────────────┘          └──────────────┘",
+    "  sait tout ce qui est dit ne sait que sa consigne"
+   ],
+   "point": 6,
+   "mark": [
+    "toute ta",
+    "la consigne"
+   ],
+   "text": [
+    "Il y a deux sortes d'aides, et elles ne savent pas les mêmes choses.",
+    "",
+    "- Un fork démarre avec une copie de toute ta discussion : il connaît tes décisions, mais porte aussi tes vieux essais et longues sorties.",
+    "- Un agent neuf démarre vide : il ne connaît que les fichiers d'instructions que l'outil charge et le message de tâche qu'il reçoit, sa consigne.",
+    "- Claude Code : un subagent démarre neuf, sauf un fork, qui hérite de la discussion. Claude peut lancer des forks seul (mode fork, actif par défaut)."
+   ]
+  },
+  {
+   "scheme": [
+    " ✘ « corrige le bug de connexion »",
+    "",
+    " ✔ but :      la connexion échoue si l'email a +",
+    "   où :       src/login.py, check_email()",
+    "   vérifié :  la base de données va bien",
+    "   règle :    ne touche pas à vendor/",
+    "   renvoie :  cause, fichier, ligne, ≤ 10 lignes"
+   ],
+   "point": 2,
+   "mark": [
+    "✘",
+    "✔"
+   ],
+   "text": [
+    "Un agent neuf n'a que sa consigne : écris-la comme un message à un nouveau collègue qui n'a rien vu.",
+    "",
+    "- Le but, et où chercher.",
+    "- Ce que tu as déjà écarté, pour qu'il ne le refasse pas.",
+    "- Tes règles qui comptent ici : il ne les a pas entendues dans ta discussion.",
+    "- Ce qu'il doit renvoyer, et en combien de lignes."
+   ]
+  },
+  {
+   "scheme": [
+    " session qui écrit       relecteur (neuf)",
+    " ┌────────────────┐      ┌────────────────┐",
+    " │ 2 heures       │ diff │ ne voit que :  │",
+    " │ d'essais et    │ ───▶ │ le diff        │",
+    " │ de raisons     │ spec │ la spec        │",
+    " └────────────────┘      └────────────────┘",
+    "                          trouve ce que tu",
+    "                          ne vois plus"
+   ],
+   "point": 6,
+   "mark": [
+    "relecteur (neuf)"
+   ],
+   "text": [
+    "Un agent neuf fait un bon relecteur : il n'a pas vu le code s'écrire, donc il lit ce qui est là, pas ce qui était voulu.",
+    "",
+    "- Donne-lui le code et le but, pas ta conclusion : si on lui dit « le bug est dans le cache », il a tendance à être d'accord.",
+    "- Demande ce qui compte : « les manques par rapport à la spec, pas le style ». Un relecteur à qui on demande des problèmes en trouve toujours.",
+    "- Un relecteur doit lire, pas modifier : donne-lui des outils en lecture seule quand l'outil sait l'imposer."
+   ]
+  },
+  {
+   "scheme": [
+    " sous-agent : « 40 appels vérifiés. Tout va. »",
+    "",
+    " toi : quels fichiers ? montre les lignes.",
+    " sous-agent : src/api.py:12, src/cli.py:88 …",
+    "              (3 fichiers non ouverts : trop gros)",
+    "",
+    " → ouvre-en 2 toi-même"
+   ],
+   "point": 4,
+   "mark": [
+    "Tout va.",
+    "3 fichiers non ouverts"
+   ],
+   "text": [
+    "Le résumé est une affirmation, écrite sur le même ton sûr, qu'il ait raison ou tort.",
+    "",
+    "- Demande les chemins de fichiers et les numéros de ligne, pour pouvoir les ouvrir.",
+    "- Vérifies-en quelques-uns toi-même, en commençant par ceux qui comptent le plus.",
+    "- Demande ce qu'il n'a pas vérifié : un résumé court perd des détails, parfois celui qu'il te fallait."
+   ]
+  },
+  {
+   "scheme": [
+    " vaut un agent               fais-le toi-même",
+    " ─────────────────           ─────────────────",
+    " une recherche dans          un fichier que tu",
+    "   tout le dépôt               connais déjà",
+    " 3 tâches indépendantes      un correctif court",
+    " une relecture neuve         une vérif rapide"
+   ],
+   "point": 2,
+   "mark": [
+    "vaut un agent",
+    "fais-le toi-même"
+   ],
+   "text": [
+    "Chaque agent dépense ses propres tokens, et un agent neuf doit d'abord retrouver ce que ta session savait déjà.",
+    "",
+    "- Délègue les recherches larges, les longues sorties, les tâches indépendantes en parallèle, et les relectures.",
+    "- Fais toi-même les petites choses connues : briefer un agent prendrait plus de temps.",
+    "- Par défaut, c'est le même modèle, ou un plus petit : tu gagnes du travail en parallèle ou un regard neuf, pas une réponse plus intelligente."
+   ]
+  }
+ ]
+}

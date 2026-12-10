@@ -1,0 +1,164 @@
+{
+ "id": "ai_agents",
+ "order": 545,
+ "skill": "ai",
+ "after": [
+  "ai_plan"
+ ],
+ "opens": "read",
+ "masters": [
+  "answered ai_agents 3"
+ ],
+ "questions": [
+  "ai-1-07",
+  "ai-1-08",
+  "ai-2-07",
+  "ai-2-08",
+  "ai-3-03"
+ ],
+ "recall": [
+  "ai-1-07",
+  "ai-2-07"
+ ],
+ "title": "AI tools: agents and subagents",
+ "summary": "Hand a task to another agent: a fork or a fresh one, a good brief, a reviewer with fresh eyes, and a summary you check.",
+ "pages": [
+  {
+   "scheme": [
+    " main session                 subagent",
+    " ┌────────────────┐  task    ┌──────────────┐",
+    " │ your chat      │ ───────▶ │ its own      │",
+    " │ files read     │          │ context      │",
+    " │ decisions      │ ◀─────── │ reads, runs  │",
+    " └────────────────┘ summary  └──────────────┘"
+   ],
+   "point": 2,
+   "mark": [
+    "task",
+    "summary"
+   ],
+   "text": [
+    "An AI coding tool can hand a piece of work to another agent: a subagent. It works in its own context window, then sends back a summary.",
+    "",
+    "- Everything it read and ran stays in its context, not in yours.",
+    "- You get only the result: a few lines instead of hundreds.",
+    "- Claude Code calls them subagents; other tools have agents or tasks that work the same way."
+   ]
+  },
+  {
+   "scheme": [
+    " fork                      fresh agent",
+    " ┌──────────────┐          ┌──────────────┐",
+    " │ your whole   │          │ instruction  │",
+    " │ conversation │          │ files        │",
+    " │ + the task   │          │ + the brief  │",
+    " └──────────────┘          └──────────────┘",
+    "  knows all you said        knows only its brief"
+   ],
+   "point": 6,
+   "mark": [
+    "your whole",
+    "the brief"
+   ],
+   "text": [
+    "There are two kinds of helper, and they don't know the same things.",
+    "",
+    "- A fork starts with a copy of your whole conversation: it knows what you decided, but it also carries every old try and long output.",
+    "- A fresh agent starts empty: it knows only the instruction files the tool loads and the task message it gets, its brief.",
+    "- Claude Code: a subagent starts fresh, except a fork, which inherits the conversation. Claude can start forks on its own (fork mode, on by default)."
+   ]
+  },
+  {
+   "scheme": [
+    " ✘ \"fix the login bug\"",
+    "",
+    " ✔ goal:    login fails for emails with +",
+    "   where:   src/login.py, check_email()",
+    "   checked: the database is fine",
+    "   rule:    don't touch vendor/",
+    "   return:  the cause, file and line, ≤ 10 lines"
+   ],
+   "point": 2,
+   "mark": [
+    "✘",
+    "✔"
+   ],
+   "text": [
+    "A fresh agent has only its brief, so write it like a message to a new colleague who saw nothing.",
+    "",
+    "- The goal, and where to look.",
+    "- What you already ruled out, so it doesn't redo it.",
+    "- Your rules that matter here: it didn't hear them in your chat.",
+    "- What to send back, and how short."
+   ]
+  },
+  {
+   "scheme": [
+    " writer session          reviewer (fresh)",
+    " ┌────────────────┐      ┌────────────────┐",
+    " │ 2 hours of     │ diff │ sees only:     │",
+    " │ tries and      │ ───▶ │ the diff       │",
+    " │ reasons        │ spec │ the spec       │",
+    " └────────────────┘      └────────────────┘",
+    "                          finds what you",
+    "                          stopped seeing"
+   ],
+   "point": 6,
+   "mark": [
+    "reviewer (fresh)"
+   ],
+   "text": [
+    "A fresh agent makes a good reviewer: it didn't watch the code being written, so it reads what is there, not what was meant.",
+    "",
+    "- Give it the code and the goal, not your conclusion: told \"the bug is in the cache\", it tends to agree.",
+    "- Ask for what matters: \"gaps against the spec, skip style\". Asked to find problems, a reviewer always finds something.",
+    "- A reviewer needs to read, not to edit: give it read-only tools when the tool can enforce it."
+   ]
+  },
+  {
+   "scheme": [
+    " subagent: \"Checked all 40 callers. All safe.\"",
+    "",
+    " you: which files? show the lines.",
+    " subagent: src/api.py:12, src/cli.py:88 …",
+    "           (3 files not opened: too big)",
+    "",
+    " → open 2 of them yourself"
+   ],
+   "point": 4,
+   "mark": [
+    "All safe.",
+    "3 files not opened"
+   ],
+   "text": [
+    "The summary is a claim, written in the same sure tone whether it is right or wrong.",
+    "",
+    "- Ask for file paths and line numbers, so you can open them.",
+    "- Check a few yourself, starting with the ones that matter most.",
+    "- Ask what it did not check: a short summary drops details, sometimes the one you needed."
+   ]
+  },
+  {
+   "scheme": [
+    " worth an agent              do it yourself",
+    " ─────────────────           ─────────────────",
+    " a search across             a file you already",
+    "   the whole repo              know",
+    " 3 independent jobs          a 2-line fix",
+    " a fresh review              a quick lookup"
+   ],
+   "point": 2,
+   "mark": [
+    "worth an agent",
+    "do it yourself"
+   ],
+   "text": [
+    "Every agent spends tokens of its own, and a fresh one first has to find what your session already knew.",
+    "",
+    "- Delegate wide searches, long outputs, independent jobs in parallel, and reviews.",
+    "- Do small known things yourself: briefing an agent would take longer.",
+    "- By default it's the same model, or a smaller one: you get parallel work or fresh eyes, not a smarter answer."
+   ]
+  }
+ ]
+}

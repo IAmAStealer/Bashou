@@ -13,7 +13,7 @@ from bashou.lesson import reader
 
 LESSONS = lesson.load("en")
 BY_ID = {le["id"]: le for le in LESSONS}
-AI = ("ai_context", "ai_plan")
+AI = ("ai_context", "ai_plan", "ai_agents", "ai_extend")
 
 
 class Saved(unittest.TestCase):
@@ -65,7 +65,7 @@ class QuestionsTest(unittest.TestCase):
 
 
 class LessonsTest(unittest.TestCase):
-    def test_two_lessons_no_fights(self):
+    def test_lessons_no_fights(self):
         fr = {le["id"]: le for le in lesson.load("fr")}
         for lid in AI:
             le = BY_ID[lid]
@@ -76,12 +76,26 @@ class LessonsTest(unittest.TestCase):
             self.assertNotEqual(fr[lid]["title"], le["title"])
         self.assertIn("ai_context", BY_ID["ai_plan"]["after"])
 
+    def test_agents_and_extend_come_after_the_plan(self):
+        """Owner, 2026-12-10 (TODO.md): read lessons on agents, skills, MCP and saving context, after ai_plan."""
+        self.assertEqual(BY_ID["ai_agents"]["after"], ["ai_plan"])
+        self.assertEqual(BY_ID["ai_extend"]["after"], ["ai_agents"])
+        for lid in ("ai_agents", "ai_extend"):
+            self.assertEqual(BY_ID[lid]["opens"], "read")
+            self.assertGreater(BY_ID[lid]["order"], BY_ID["ai_plan"]["order"])
+
     def test_vendor_neutral_facts(self):
         text = " ".join(" ".join(p.get("text", []) + p.get("scheme", [])) for p in BY_ID["ai_context"]["pages"])
         for word in ("context", "token", "CLAUDE.md", "AGENTS.md", "secret"):
             self.assertIn(word, text)
         text = " ".join(" ".join(p.get("text", []) + p.get("scheme", [])) for p in BY_ID["ai_plan"]["pages"])
         for word in ("plan", "diff", "test"):
+            self.assertIn(word, text)
+        text = " ".join(" ".join(p.get("text", []) + p.get("scheme", [])) for p in BY_ID["ai_agents"]["pages"])
+        for word in ("subagent", "fork", "fresh", "brief", "review", "summary"):
+            self.assertIn(word, text)
+        text = " ".join(" ".join(p.get("text", []) + p.get("scheme", [])) for p in BY_ID["ai_extend"]["pages"])
+        for word in ("skill", "SKILL.md", "MCP", "server", "context", "delegate", "fresh session"):
             self.assertIn(word, text)
 
 

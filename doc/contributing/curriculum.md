@@ -58,6 +58,7 @@ A topic is complete when it has all four: questions, a lesson, one or more fight
 - Rust: stack_heap → rust_vars → rust_own
 - SQL: text_tools → sql_select → sql_write → sql_join; sql_write → sql_null
 - CI/CD: git + scripts + pass → pipeline
+- AI tools: ai_context → ai_plan → ai_agents → ai_extend
 
 ## Warm-up
 
@@ -234,6 +235,10 @@ the adventure or in the quiz at the end of the lesson.
 1. `ai_context` — what the model sees, tokens, long chats, CLAUDE.md and AGENTS.md, advice versus
    enforced rules
 2. `ai_plan` — ask for a plan, review it, step by step, check the diff and the tests
+3. `ai_agents` — subagents, a fork (the whole conversation) vs a fresh agent (only its brief), writing
+   the brief, a fresh reviewer, checking the summary, when an agent is worth it
+4. `ai_extend` — skills (instructions loaded when needed), MCP servers and what they reach, saving
+   context per kind of work (delegate wide searches, one task per session)
 
 ## Known gaps
 
