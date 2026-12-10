@@ -79,7 +79,8 @@ class SqlTest(unittest.TestCase):
         self.db.close()
 
     def plan(self, stmt):
-        return [row[3] for row in self.db.execute("EXPLAIN QUERY PLAN " + stmt)]
+        # SQLite before 3.36 (Rocky 9: 3.34) writes SCAN TABLE / SEARCH TABLE; the lesson says so
+        return [row[3].replace(" TABLE ", " ", 1) for row in self.db.execute("EXPLAIN QUERY PLAN " + stmt)]
 
     def test_the_plans_shown(self):
         text = words(BY_ID["sql_index"])
