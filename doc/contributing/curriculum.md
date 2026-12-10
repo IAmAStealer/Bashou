@@ -56,7 +56,7 @@ A topic is complete when it has all four: questions, a lesson, one or more fight
 - Python: scripts + loops + logic → py_start → py_flow → py_names; py_flow → py_errors; py_names + pipes → py_data
 - C: computer + scripts + logic → compilation → gcc_use → stack_heap → pointers → debugger
 - Rust: stack_heap → rust_vars → rust_own
-- SQL: text_tools → sql_select → sql_write → sql_join; sql_write → sql_null
+- SQL: text_tools → sql_select → sql_write → sql_join; sql_write → sql_null; sql_write → sql_index
 - CI/CD: git + scripts + pass → pipeline
 - AI tools: ai_context → ai_plan → ai_agents → ai_extend
 
@@ -173,6 +173,9 @@ input. Rules: [bash-style.md](bash-style.md).
 2. `sql_write` — CREATE, INSERT, UPDATE, upsert · Table Troll, Insert Imp, Update Urchin, Upsert Unicorn
 3. `sql_null` — NULL, IS NULL, COUNT and COALESCE · Null Newt
 4. `sql_join` · Join Jackal
+5. `sql_index` — CREATE INDEX, EXPLAIN QUERY PLAN, the cost on writes; triggers, the code SQLite keeps
+   inside the database (PostgreSQL and MySQL have stored procedures). No fights: passes with right
+   answers to its own questions (`answered sql_index 3`)
 
 ### Network
 

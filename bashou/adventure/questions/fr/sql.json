@@ -323,5 +323,83 @@
   ],
   "answer": 0,
   "explain": "COUNT(*) compte les lignes, quoi qu'elles contiennent : 6. COUNT(city) ne compte que les lignes où city a une valeur : les 2 NULL sont sautés, 4. SUM et AVG sautent NULL de la même façon : une moyenne porte sur les valeurs trouvées, pas sur toutes les lignes. (Si toutes les valeurs sont NULL, SUM donne NULL, pas 0.)"
+ },
+ {
+  "id": "sql-2-20",
+  "level": 2,
+  "q": "Une page qui montre les commandes d'un client devient lente depuis que la table orders a des millions de lignes. Que vérifies-tu d'abord ?",
+  "choices": [
+   "EXPLAIN QUERY PLAN sur son SELECT : SCAN ou SEARCH ?",
+   "Lancer VACUUM pour compacter le fichier",
+   "Réécrire la requête avec une sous-requête",
+   "Donner plus de mémoire au serveur"
+  ],
+  "answer": 0,
+  "explain": "EXPLAIN QUERY PLAN montre comment SQLite va exécuter une requête, sans l'exécuter. SCAN orders veut dire que chaque ligne est lue, et ça grandit avec la table ; SEARCH … USING INDEX veut dire qu'il saute aux bonnes lignes. Un SCAN sur customer_id appelle un index sur cette colonne. VACUUM, la mémoire ou une réécriture restent des devinettes tant que le plan n'a rien dit."
+ },
+ {
+  "id": "sql-2-21",
+  "level": 2,
+  "q": "EXPLAIN QUERY PLAN affiche : SEARCH orders USING INDEX idx_orders_customer (customer_id=?). Qu'est-ce que ça te dit ?",
+  "choices": [
+   "SQLite trouve les bonnes lignes grâce à cet index",
+   "SQLite lit toutes les lignes de orders",
+   "L'index manque et il faut le créer",
+   "La requête a une erreur près de customer_id"
+  ],
+  "answer": 0,
+  "explain": "SEARCH veut dire que SQLite cherche les lignes par un index, ici idx_orders_customer sur customer_id : quelques étapes, même dans une grosse table. Le mot à surveiller est SCAN orders : chaque ligne est lue. Le ? n'est pas une erreur, il tient la place de la valeur comparée. (Un SQLite plus ancien, 3.34 sur Rocky 9, écrit SEARCH TABLE orders.)"
+ },
+ {
+  "id": "sql-2-22",
+  "level": 2,
+  "q": "Un collègue veut un index sur chaque colonne de la table orders, « pour que tout soit rapide ». Qu'est-ce que ça coûte ?",
+  "choices": [
+   "INSERT, DELETE mettent à jour chaque index, UPDATE certains",
+   "Rien : les index ne servent qu'au SELECT",
+   "Chaque index ralentit tous les SELECT",
+   "Rien : SQLite ne garde que les index utiles"
+  ],
+  "answer": 0,
+  "explain": "Un index est une copie triée d'une colonne, gardée triée à chaque écriture : avec 4 index, une nouvelle ligne s'écrit à 5 endroits, et changer une colonne réécrit ses index. Chaque index prend aussi de la place. Les lectures ne vont plus vite que sur les colonnes de tes WHERE et JOIN. Ajoute un index pour une requête mesurée lente ; supprime ceux qu'aucun plan ne montre."
+ },
+ {
+  "id": "sql-3-20",
+  "level": 3,
+  "q": "products a un index sur name, pourtant EXPLAIN QUERY PLAN pour WHERE name LIKE '%mug%' dit encore SCAN products. Pourquoi ?",
+  "choices": [
+   "Avec un % devant, mug est n'importe où : l'ordre n'aide pas",
+   "L'index est cassé : reconstruis-le avec REINDEX",
+   "SQLite doit lancer ANALYZE avant d'utiliser un index",
+   "LIKE ne marche que sur les colonnes sans index"
+  ],
+  "answer": 0,
+  "explain": "Un index est trié à partir de la première lettre. '%mug%' veut dire mug n'importe où : l'ordre ne dit pas où chercher, donc SQLite lit chaque ligne. Même LIKE 'mug%' fait un SCAN par défaut : le LIKE de SQLite ignore la casse, l'index non. REINDEX ou ANALYZE n'y changent rien. Chercher dans les mots d'une grosse table demande un autre outil, comme FTS5 (plein texte)."
+ },
+ {
+  "id": "sql-2-23",
+  "level": 2,
+  "q": "Des lignes apparaissent dans une table stock_log à chaque changement de stock, mais aucun programme n'écrit dans stock_log. Où regardes-tu ?",
+  "choices": [
+   "Un trigger sur products : .schema products le montre",
+   "Une tâche cron qui copie la table la nuit",
+   "Le fichier journal à côté de la base",
+   "SQLite note les changements des tables nommées *_log"
+  ],
+  "answer": 0,
+  "explain": "Un trigger (déclencheur) est du SQL gardé dans la base : il s'exécute tout seul quand une ligne est ajoutée, modifiée ou supprimée, donc le code de l'application n'en parle jamais. Dans sqlite3, .schema products montre la table avec ses triggers. PostgreSQL et MySQL ont aussi des procédures stockées, qu'une application appelle par leur nom ; SQLite n'en a pas, seulement des triggers."
+ },
+ {
+  "id": "sql-3-21",
+  "level": 3,
+  "q": "Ton équipe veut mettre les règles de prix dans des triggers, « pour que toutes les applis les suivent ». Quel est le coût principal ?",
+  "choices": [
+   "La logique se cache dans la base : dure à voir et à changer",
+   "Les triggers s'arrêtent après un redémarrage",
+   "Les triggers ralentissent tous les SELECT",
+   "Une table ne peut avoir qu'un seul trigger"
+  ],
+  "answer": 0,
+  "explain": "Toutes les applis suivent un trigger : c'est sa force. Mais qui lit le code de l'appli ne le voit pas, un bug dedans se montre loin de sa cause, et chaque changement de la table oblige à relire ses triggers. Garde des triggers courts (un historique, un garde-fou), leur CREATE TRIGGER dans git comme le reste du code, et CHECK ou NOT NULL pour les règles simples."
  }
 ]

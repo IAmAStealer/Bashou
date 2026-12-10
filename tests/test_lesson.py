@@ -180,7 +180,10 @@ class UnlockTest(unittest.TestCase):
             self.assertFalse(lesson.passed(s, grep))
             progress.record(s, 0, "cat app.log | grep -i error | sort | uniq -c", "2026-10-01", 12)
         self.assertTrue(lesson.passed(s, grep))
-        self.assertTrue(lesson.passed(s, BY_ID["text_tools"]))
+        tools = BY_ID["text_tools"]
+        for _ in range(lesson.tool_uses(tools) - lesson.tool_uses(grep)):
+            progress.record(s, 0, "cat app.log | grep -i error | sort | uniq -c", "2026-10-01", 12)
+        self.assertTrue(lesson.passed(s, tools))
 
     def test_next_step_until_mastered(self):
         s = state.default()

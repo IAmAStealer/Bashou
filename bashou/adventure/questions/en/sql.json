@@ -323,5 +323,83 @@
   ],
   "answer": 0,
   "explain": "COUNT(*) counts rows, whatever they hold: 6. COUNT(city) counts only the rows where city has a value, so the 2 NULLs are skipped: 4. SUM and AVG skip NULL the same way, so an average is over the values found, not over every row. (If every value is NULL, SUM gives NULL, not 0.)"
+ },
+ {
+  "id": "sql-2-20",
+  "level": 2,
+  "q": "A page showing one customer's orders got slow as the orders table grew to millions of rows. What do you check first?",
+  "choices": [
+   "EXPLAIN QUERY PLAN on its SELECT: SCAN or SEARCH?",
+   "Run VACUUM to compact the database file",
+   "Rewrite the query with a subquery",
+   "Give the server more memory"
+  ],
+  "answer": 0,
+  "explain": "EXPLAIN QUERY PLAN shows how SQLite runs a query, without running it. SCAN orders means every row is read, and that grows with the table; SEARCH … USING INDEX means it jumps to the matching rows. A scan on customer_id calls for an index on that column. VACUUM, memory or a rewrite are guesses until the plan says what is slow."
+ },
+ {
+  "id": "sql-2-21",
+  "level": 2,
+  "q": "EXPLAIN QUERY PLAN prints: SEARCH orders USING INDEX idx_orders_customer (customer_id=?). What does it tell you?",
+  "choices": [
+   "SQLite finds the matching rows through that index",
+   "SQLite reads every row of orders",
+   "The index is missing and must be made",
+   "The query has an error near customer_id"
+  ],
+  "answer": 0,
+  "explain": "SEARCH means SQLite looks the rows up through an index, here idx_orders_customer on customer_id: a few steps, even in a big table. The word to watch for is SCAN orders: every row is read. The ? is not an error, it stands for the value you compare with. (Older SQLite, 3.34 on Rocky 9, writes SEARCH TABLE orders.)"
+ },
+ {
+  "id": "sql-2-22",
+  "level": 2,
+  "q": "A colleague wants an index on every column of the orders table, \"so everything is fast\". What does that cost?",
+  "choices": [
+   "Each INSERT and DELETE updates every index, UPDATE some",
+   "Nothing: indexes only matter to SELECT",
+   "Each index makes every SELECT slower",
+   "Nothing: SQLite keeps only the useful ones"
+  ],
+  "answer": 0,
+  "explain": "An index is a sorted copy of a column, and SQLite keeps it sorted at every write: with 4 indexes, a new row is written in 5 places, and an UPDATE rewrites the indexes on the columns it sets. Each index takes disk space too. Reads only speed up on the columns your WHERE and JOIN use. Add an index for a query measured as slow; drop the ones no plan shows."
+ },
+ {
+  "id": "sql-3-20",
+  "level": 3,
+  "q": "products has an index on name, yet EXPLAIN QUERY PLAN for WHERE name LIKE '%mug%' still says SCAN products. Why?",
+  "choices": [
+   "With a leading %, mug can be anywhere: no order helps",
+   "The index is broken: rebuild it with REINDEX",
+   "SQLite needs ANALYZE before it uses an index",
+   "LIKE only works on columns without an index"
+  ],
+  "answer": 0,
+  "explain": "An index is sorted from the first letter. '%mug%' means mug anywhere in the name, so the order can't say where to look, and SQLite reads every row. Even LIKE 'mug%' scans by default: SQLite's LIKE ignores case, the index doesn't. REINDEX or ANALYZE won't change that. Searching inside words in a big table needs another tool, like SQLite's full-text search (FTS5)."
+ },
+ {
+  "id": "sql-2-23",
+  "level": 2,
+  "q": "Rows appear in a stock_log table each time a stock changes, but no program you search writes to stock_log. Where do you look?",
+  "choices": [
+   "A trigger on products: .schema products shows it",
+   "A cron job that copies the table at night",
+   "The journal file next to the database",
+   "SQLite logs every change in any table named *_log"
+  ],
+  "answer": 0,
+  "explain": "A trigger is SQL kept inside the database: it runs by itself when a row is inserted, updated or deleted, so the application's code never mentions it. In sqlite3, .schema products shows the table with its triggers. PostgreSQL and MySQL also have stored procedures, which an application calls by name; SQLite has none, only triggers."
+ },
+ {
+  "id": "sql-3-21",
+  "level": 3,
+  "q": "Your team wants to move pricing rules into triggers, \"so every app follows them\". What is the main cost to weigh?",
+  "choices": [
+   "The logic hides in the database: hard to see and change",
+   "Triggers stop working after a restart",
+   "Triggers make every SELECT slower",
+   "A table can have only one trigger"
+  ],
+  "answer": 0,
+  "explain": "Every app follows a trigger: that's its strength. But someone reading the app's code doesn't see it, a bug in it shows far from its cause, and each change to the table means reading its triggers. Keep triggers short (a history, a guard), keep their CREATE TRIGGER in git like other code, and use CHECK or NOT NULL for simple rules."
  }
 ]

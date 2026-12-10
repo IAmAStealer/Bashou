@@ -7,7 +7,7 @@
  ],
  "opens": "read",
  "masters": [
-  "won needle_gnat | tool grep 3",
+  "won needle_gnat | tool grep 1",
   "achievement digger"
  ],
  "questions": [

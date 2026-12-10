@@ -1,0 +1,239 @@
+{
+ "id": "sql_index",
+ "order": 433,
+ "skill": "sql",
+ "after": [
+  "sql_write"
+ ],
+ "opens": "read",
+ "masters": [
+  "answered sql_index 3"
+ ],
+ "questions": [
+  "sql-2-20",
+  "sql-2-21",
+  "sql-2-22",
+  "sql-3-20",
+  "sql-2-23",
+  "sql-3-21"
+ ],
+ "recall": [
+  "sql-2-20",
+  "sql-2-22"
+ ],
+ "title": "SQL: indexes and triggers",
+ "summary": "Why an index makes a search fast and every write slower, how EXPLAIN QUERY PLAN shows it, and triggers: code kept inside the database.",
+ "pages": [
+  {
+   "scheme": [
+    " SELECT total FROM orders",
+    "   WHERE customer_id = 3;",
+    "",
+    " orders (1 000 000 rows)",
+    " id  customer_id  total",
+    " 1   7            50       read: no",
+    " 2   3            12       read: yes",
+    " 3   9            30       read: no",
+    " …   …            …        read every row"
+   ],
+   "point": 8,
+   "mark": [
+    "read every row"
+   ],
+   "text": [
+    "To answer a WHERE, SQLite must find the rows that match. With no help, it reads the whole table, to the very end: another match could be further down.",
+    "",
+    "- On 100 rows you won't notice. On a million rows, each query reads a million rows.",
+    "- So a query that was instant in tests gets slow in production, as the table grows."
+   ],
+   "sql": [
+    "SELECT total FROM orders WHERE customer_id = 3;"
+   ]
+  },
+  {
+   "scheme": [
+    " CREATE INDEX idx_orders_customer",
+    "   ON orders (customer_id);",
+    "",
+    " idx_orders_customer      orders",
+    " customer_id  row         id  customer_id",
+    " 3            2  ──┐      1   7",
+    " 3            5  ─┐└────▶ 2   3",
+    " 7            1   │       3   9",
+    " 9            3   └─────▶ 5   3"
+   ],
+   "point": 6,
+   "mark": [
+    "CREATE INDEX",
+    "────▶"
+   ],
+   "text": [
+    "An index is a sorted copy of a column, with where each row is. Like the index at the back of a book: find the word, go to the page.",
+    "",
+    "- Sorted, so SQLite finds customer_id 3 in a few steps, even among millions, and reads only those rows.",
+    "- The name is yours: idx_ + table + column says what it is for.",
+    "- Your queries don't change: SQLite uses the index by itself when it helps."
+   ],
+   "sql": [
+    "CREATE INDEX idx_orders_customer ON orders (customer_id);"
+   ]
+  },
+  {
+   "scheme": [
+    " EXPLAIN QUERY PLAN",
+    " SELECT total FROM orders WHERE customer_id = 3;",
+    "",
+    " before the index:",
+    " `--SCAN orders",
+    "",
+    " after:",
+    " `--SEARCH orders USING INDEX",
+    "      idx_orders_customer (customer_id=?)"
+   ],
+   "point": 7,
+   "mark": [
+    "SCAN",
+    "SEARCH"
+   ],
+   "text": [
+    "Don't guess whether a query uses an index: ask SQLite. EXPLAIN QUERY PLAN, typed before a SELECT, shows how SQLite will run it, without running it.",
+    "",
+    "- SCAN orders: it reads every row.",
+    "- SEARCH orders USING INDEX idx_orders_customer (customer_id=?): it jumps to the matching rows. The ? stands for your value.",
+    "- Older SQLite (3.34 on Rocky 9) writes SCAN TABLE orders and SEARCH TABLE orders: same meaning."
+   ],
+   "sql": [
+    "SELECT total FROM orders WHERE customer_id = 3;"
+   ]
+  },
+  {
+   "scheme": [
+    " INSERT INTO orders (customer_id, product, total)",
+    "   VALUES (3, 'mug', 8);",
+    "",
+    "   orders                 + 1 row",
+    "   idx_orders_customer    + 1 entry, sorted in",
+    "   idx_orders_product     + 1 entry, sorted in",
+    "   idx_orders_total       + 1 entry, sorted in"
+   ],
+   "point": 4,
+   "mark": [
+    "sorted in"
+   ],
+   "text": [
+    "An index is not free. Each INSERT or DELETE changes the table and every index on it, and an UPDATE the indexes on the columns it sets; each one is kept sorted.",
+    "",
+    "- Three indexes: four places to write for each new row. A table written all day (logs, events) slows down.",
+    "- Each index also takes disk space: a copy of its column for every row.",
+    "- So an index is a trade: faster reads on one column, slower writes on the whole table."
+   ],
+   "sql": [
+    "INSERT INTO orders (customer_id, product, total) VALUES (3, 'mug', 8);"
+   ]
+  },
+  {
+   "scheme": [
+    " worth an index            not worth one",
+    " a big table               a table of 50 rows",
+    " a column used in WHERE    a column never searched",
+    "   or JOIN … ON            a table written all day",
+    " a query measured slow       but rarely read",
+    "",
+    " no help from an index:",
+    "   WHERE name LIKE '%mug%'   → SCAN products"
+   ],
+   "point": 7,
+   "mark": [
+    "SCAN products"
+   ],
+   "text": [
+    "Add an index for a query you measured as slow, not \"just in case\".",
+    "",
+    "- A UNIQUE column already has one, made by SQLite: in sqlite3, .indexes products lists it.",
+    "- LIKE '%mug%' can't use an index: mug can be anywhere in the name, so no sorted order helps.",
+    "- An index that no query plan ever shows only costs: DROP INDEX removes it."
+   ]
+  },
+  {
+   "scheme": [
+    " PostgreSQL, MySQL: stored procedures + triggers",
+    "   the app calls them: CALL add_order(3, 'mug');",
+    "",
+    " SQLite: triggers only",
+    "   UPDATE products SET stock = 4 WHERE id = 1;",
+    "        │ runs by itself",
+    "        ▼",
+    "   trigger log_stock: a row in stock_log"
+   ],
+   "point": 3,
+   "mark": [
+    "triggers",
+    "runs by itself"
+   ],
+   "text": [
+    "Some databases keep code inside them. PostgreSQL and MySQL have stored procedures: named programs, kept in the database, that an application calls.",
+    "",
+    "SQLite has no stored procedures. It has triggers, like PostgreSQL and MySQL: SQL that runs by itself when a row of a table is inserted, updated or deleted.",
+    "",
+    "- Uses: keep a history of changes, fill in a column, refuse a change the rules forbid."
+   ],
+   "sql": [
+    "UPDATE products SET stock = 4 WHERE id = 1;"
+   ]
+  },
+  {
+   "scheme": [
+    " CREATE TABLE stock_log (product_id INTEGER,",
+    "   old_stock INTEGER, new_stock INTEGER);",
+    "",
+    " CREATE TRIGGER log_stock",
+    "   AFTER UPDATE OF stock ON products",
+    " BEGIN",
+    "   INSERT INTO stock_log (product_id, old_stock,",
+    "     new_stock)",
+    "   VALUES (OLD.id, OLD.stock, NEW.stock);",
+    " END;"
+   ],
+   "point": 4,
+   "mark": [
+    "AFTER UPDATE OF stock ON products",
+    "OLD.stock",
+    "NEW.stock"
+   ],
+   "text": [
+    "CREATE TRIGGER names a moment (AFTER UPDATE OF stock ON products) and the SQL to run, between BEGIN and END.",
+    "",
+    "- OLD is the row before the change, NEW the row after.",
+    "- It runs once per row changed: an UPDATE of 1000 rows writes 1000 log rows.",
+    "- In sqlite3, .schema products shows the table with its indexes and triggers."
+   ],
+   "sql": [
+    "CREATE TABLE stock_log (product_id INTEGER, old_stock INTEGER, new_stock INTEGER);",
+    "CREATE TRIGGER log_stock AFTER UPDATE OF stock ON products BEGIN INSERT INTO stock_log (product_id, old_stock, new_stock) VALUES (OLD.id, OLD.stock, NEW.stock); END;"
+   ]
+  },
+  {
+   "scheme": [
+    " app.py     UPDATE products SET stock = 4 …",
+    "",
+    " stock_log  1 new row        ← who wrote it?",
+    "",
+    " the code you read           the database",
+    "   app.py                      trigger log_stock",
+    "   no word of stock_log        not in app.py"
+   ],
+   "point": 2,
+   "mark": [
+    "← who wrote it?"
+   ],
+   "text": [
+    "A trigger is code nobody sees in the application. That is its cost.",
+    "",
+    "- Someone reading app.py can't see why stock_log fills up, or why an UPDATE is slow or fails.",
+    "- A change to the table means reading its triggers too.",
+    "- Keep each CREATE TRIGGER in a .sql file in git, like other code, and keep triggers short.",
+    "- A simple rule fits in the CREATE TABLE: CHECK (stock >= 0) refuses a negative stock, no trigger needed."
+   ]
+  }
+ ]
+}
