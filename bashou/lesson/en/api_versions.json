@@ -1,0 +1,241 @@
+{
+ "id": "api_versions",
+ "order": 511,
+ "skill": "network",
+ "after": [
+  "tcp",
+  "git"
+ ],
+ "opens": "read",
+ "masters": [
+  "answered api_versions 3"
+ ],
+ "questions": [
+  "network-1-22",
+  "network-1-23",
+  "network-2-28",
+  "network-2-29",
+  "network-2-30",
+  "network-3-24",
+  "network-3-25"
+ ],
+ "recall": [
+  "network-1-22",
+  "network-1-23"
+ ],
+ "title": "Versioning an API: change it without breaking clients",
+ "summary": "Breaking and safe changes, /v1/ or a header, semantic versions, deprecation with dates, two versions side by side, tolerant readers, changelogs.",
+ "pages": [
+  {
+   "scheme": [
+    " GET https://api.example.com/v1/orders/7",
+    " ┌──────────────────────┐",
+    " │ {\"id\": 7,            │",
+    " │  \"total\": 42.5,      │",
+    " │  \"status\": \"paid\"}   │",
+    " └──────────────────────┘",
+    "    ▲ phone app, version from 2024",
+    "    ▲ a partner's nightly script",
+    "    ▲ your own web site"
+   ],
+   "point": 6,
+   "mark": [
+    "phone app",
+    "nightly script"
+   ],
+   "text": [
+    "An HTTP API answers JSON to programs. Its URLs, field names and types are a promise to them.",
+    "",
+    "- Once others use it, you can't see or update their code.",
+    "- A phone app stays installed for years; a partner's script runs at night, unread until it breaks.",
+    "",
+    "So every change asks one question: does an old client still work?"
+   ]
+  },
+  {
+   "scheme": [
+    " {\"id\": 7,",
+    "  \"total\": 42.5,",
+    "  \"status\": \"paid\",",
+    "  \"currency\": \"EUR\"}     ← added",
+    "",
+    " old app: reads id, total, status",
+    "          skips \"currency\"  ✔"
+   ],
+   "point": 3,
+   "mark": [
+    "\"currency\": \"EUR\"",
+    "✔"
+   ],
+   "text": [
+    "Adding is usually safe: a client reads the fields it knows and skips the others.",
+    "",
+    "- Safe: a new field in an answer, a new URL, a new optional parameter.",
+    "- Not safe: a new required parameter. Old clients don't send it, and get an error."
+   ]
+  },
+  {
+   "scheme": [
+    " {\"id\": 7,",
+    "  \"amount\": 42.5,     ← renamed from \"total\"",
+    "  \"status\": 2}        ← was \"paid\"",
+    "",
+    " old app: order.total → missing → crash ✘"
+   ],
+   "point": 1,
+   "mark": [
+    "\"amount\"",
+    "✘"
+   ],
+   "text": [
+    "Renaming or removing a field is a breaking change: for every client that reads it, the field is gone.",
+    "",
+    "- A new type (\"paid\" becomes 2) or a new meaning (euros become cents) breaks too, under the same name.",
+    "- So do a removed URL, or a new rule that refuses what was accepted yesterday.",
+    "",
+    "A breaking change needs a new version, and the old one keeps running."
+   ]
+  },
+  {
+   "scheme": [
+    " version in the URL:",
+    "   GET /v1/orders/7     ← old clients",
+    "   GET /v2/orders/7     ← new clients",
+    "",
+    " version in a header:",
+    "   GET /orders/7",
+    "   X-GitHub-Api-Version: 2022-11-28"
+   ],
+   "point": 6,
+   "mark": [
+    "/v1/",
+    "/v2/",
+    "X-GitHub-Api-Version"
+   ],
+   "text": [
+    "Clients say which version they speak, in the URL or in a header.",
+    "",
+    "- In the URL: easy to see in logs and to try with curl, but a new version changes every URL, and saved links break.",
+    "- In a header: URLs stay the same. GitHub's API reads a dated version; without the header it uses a default (2022-11-28) that only moves when that version closes.",
+    "- Both work. Pick one, document it, and keep it."
+   ]
+  },
+  {
+   "scheme": [
+    "   2 . 4 . 1",
+    "   │   │   └─ PATCH: a bug fixed",
+    "   │   └───── MINOR: something added",
+    "   └───────── MAJOR: a breaking change",
+    "",
+    " remove a field: 2.4.1 → 3.0.0 → /v3/"
+   ],
+   "point": 3,
+   "mark": [
+    "MAJOR",
+    "3.0.0"
+   ],
+   "text": [
+    "Semantic versioning (semver.org) gives the number a meaning: MAJOR.MINOR.PATCH.",
+    "",
+    "- Only a MAJOR step breaks clients. That's the number that goes in /v2/.",
+    "- Marking something deprecated is a MINOR step: it still works.",
+    "- 0.y.z means still in development: anything may change.",
+    "- After 2.4.1, a new field gives 2.5.0, a bug fix 2.4.2."
+   ]
+  },
+  {
+   "scheme": [
+    " $ curl -sI https://api.example.com/v1/orders/7",
+    " HTTP/2 200",
+    " Deprecation: @1798761599",
+    " Sunset: Wed, 30 Jun 2027 23:59:59 GMT",
+    " Link: <https://api.example.com/v2-guide>;",
+    "       rel=\"deprecation\""
+   ],
+   "point": 2,
+   "mark": [
+    "Deprecation:",
+    "Sunset:"
+   ],
+   "text": [
+    "Deprecated means: it still works, but plan to leave. Say it with dates, in every answer.",
+    "",
+    "- Deprecation (RFC 9745, 2025): the date it is, or will be, deprecated. @ then seconds since 1970: here 31 Dec 2026.",
+    "- Sunset (RFC 8594): when it stops answering, never before the deprecation date.",
+    "- Link rel=\"deprecation\": the page that explains how to move.",
+    "",
+    "Scripts don't read headers unless coded to: tell people too, in the changelog and by mail."
+   ]
+  },
+  {
+   "scheme": [
+    "             ┌─▶ /v1/ ─┐",
+    " clients ────┤         ├─▶ one core, one database",
+    "             └─▶ /v2/ ─┘",
+    "",
+    " /v1/: a thin layer, \"amount\" → \"total\"",
+    " logs: who still calls /v1/?"
+   ],
+   "point": 5,
+   "mark": [
+    "thin layer",
+    "who still calls"
+   ],
+   "text": [
+    "Until the sunset, both versions run. Keep one core, and a thin layer that turns new answers into old ones.",
+    "",
+    "- A bug fixed in the core is fixed for both. Two copies of the code drift apart.",
+    "- Logs show who still calls v1: contact them before the sunset, not after.",
+    "- Each version kept alive costs work: that's why a sunset has a date."
+   ]
+  },
+  {
+   "scheme": [
+    " the API adds \"currency\":",
+    "   ✔ reads id and total, skips the rest",
+    "   ✘ fails on any unknown field",
+    "",
+    " the API adds the status \"refunded\":",
+    "   ✔ unknown status → shown as \"other\"",
+    "   ✘ unknown status → crash"
+   ],
+   "point": 5,
+   "mark": [
+    "✔",
+    "✘"
+   ],
+   "text": [
+    "On the client side, write code that bends instead of breaking: a tolerant reader.",
+    "",
+    "- Read only the fields you need; ignore the unknown ones.",
+    "- Expect new values in a list of choices: GitHub counts them as safe changes.",
+    "- Ask for the version you tested with, and watch your logs for Deprecation and Sunset."
+   ]
+  },
+  {
+   "scheme": [
+    " CHANGELOG.md",
+    " ## 2.5.0 - 2026-12-10",
+    " ### Added",
+    " - \"currency\" on orders",
+    " ### Deprecated",
+    " - /v1/: sunset on 2027-06-30, see the v2 guide",
+    "",
+    " ## 2.4.2 - 2026-11-02",
+    " ### Fixed",
+    " - total rounded to 2 decimals"
+   ],
+   "point": 4,
+   "mark": [
+    "### Deprecated"
+   ],
+   "text": [
+    "A changelog lists the changes for the people who use the API: newest first, with dates.",
+    "",
+    "- Groups help them scan: Added, Changed, Deprecated, Removed, Fixed, Security (keepachangelog.com).",
+    "- Write what it means for a client, not your commit messages.",
+    "- Git keeps the history of the code; the changelog says what users must do."
+   ]
+  }
+ ]
+}

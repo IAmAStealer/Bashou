@@ -933,5 +933,96 @@
   ],
   "answer": 0,
   "explain": "0.0.0.0:8080 : le programme écoute sur tous les réseaux, il va bien. Un timeout veut dire que rien n'est revenu : un pare-feu qui jette est le suspect habituel : celui du serveur (firewall-cmd --list-all sur Rocky, nft list ruleset sur Debian) ou un autre sur le chemin, puis la route. 127.0.0.1 bloquerait le bureau à coup sûr, et un nom qui n'existe pas échoue avant toute connexion."
+ },
+ {
+  "id": "network-1-22",
+  "level": 1,
+  "q": "Ton API répond {\"total\": 42.5} et des applis mobiles l'utilisent déjà. Quel changement peut casser ces applis ?",
+  "choices": [
+   "Renommer \"total\" en \"amount\"",
+   "Ajouter un nouveau champ \"currency\"",
+   "Ajouter une nouvelle URL /v1/refunds",
+   "Corriger une faute dans la documentation"
+  ],
+  "answer": 0,
+  "explain": "Les anciennes applis lisent toujours \"total\" : après un renommage il manque, et elles plantent ou n'affichent rien. Ajouter un champ ou une URL est en général sans risque : la plupart des clients ignorent ce qu'ils ne connaissent pas. Les applis installées se mettent à jour lentement : un renommage ou une suppression demande une nouvelle version (/v2/), et l'ancienne continue de tourner."
+ },
+ {
+  "id": "network-1-23",
+  "level": 1,
+  "q": "Un script appelle une API et la réponse porte l'en-tête Deprecation: @1798761599. Que dit-il au responsable du script ?",
+  "choices": [
+   "Ça marche encore, mais c'est sur le départ : migre bientôt",
+   "L'URL n'existe déjà plus",
+   "La requête a échoué : réessaie plus tard",
+   "La réponse est en cache jusqu'à cette date"
+  ],
+  "answer": 0,
+  "explain": "Déprécié veut dire : ça marche encore, mais c'est sur le départ. La valeur est une date : @ puis des secondes depuis 1970 (RFC 9745), ici le 31 déc. 2026. La date où ça cesse vraiment de répondre vient dans un autre en-tête, Sunset (RFC 8594). Un en-tête Link avec rel=\"deprecation\" pointe vers la page qui explique comment migrer."
+ },
+ {
+  "id": "network-2-28",
+  "level": 2,
+  "q": "Ton API est en 2.4.1 et suit le versionnage sémantique. Tu supprimes un champ que les clients lisent. Quelle est la version suivante ?",
+  "choices": [
+   "3.0.0",
+   "2.5.0",
+   "2.4.2",
+   "2.4.1 : le numéro ne change pas"
+  ],
+  "answer": 0,
+  "explain": "Le versionnage sémantique, c'est MAJEUR.MINEUR.CORRECTIF. Supprimer un champ casse des clients, donc MAJEUR monte et les autres repassent à 0 : 3.0.0. 2.5.0 serait pour un ajout (ou un marquage « déprécié ») qui laisse marcher les anciens clients, 2.4.2 pour une correction de bug. Dans l'URL, la majeure 3 donne /v3/."
+ },
+ {
+  "id": "network-2-29",
+  "level": 2,
+  "q": "Tu fais tourner /v1/ et /v2/ de ton API côte à côte pendant un an. Comment éviter que les deux divergent ?",
+  "choices": [
+   "Un seul cœur de code ; /v1/ est une fine couche qui traduit",
+   "Une copie du code par version, dans deux dossiers",
+   "Corriger les bugs seulement dans /v2/ : /v1/ est l'ancienne",
+   "Donner à chaque version sa propre base de données"
+  ],
+  "answer": 0,
+  "explain": "Avec un seul cœur, un bug corrigé une fois l'est pour les deux, et /v1/ ne fait que remettre les réponses dans l'ancienne forme (\"amount\" redevient \"total\"). Deux copies du code divergent : chaque correction doit être faite deux fois, et un jour elle ne l'est pas. Deux bases montreraient aux clients des données différentes pour la même commande."
+ },
+ {
+  "id": "network-2-30",
+  "level": 2,
+  "q": "Un script client plante depuis que l'API a ajouté un champ \"currency\" à ses réponses. Comment le script devrait-il lire les réponses ?",
+  "choices": [
+   "Lire les champs utiles, ignorer les inconnus",
+   "Refuser toute réponse avec un champ inconnu",
+   "Demander à l'équipe de l'API de retirer le champ",
+   "Comparer toute la réponse à une copie enregistrée"
+  ],
+  "answer": 0,
+  "explain": "C'est un lecteur tolérant : il prend ce dont il a besoin et ignore le reste, donc les ajouts d'une API (nouveaux champs, nouvelles valeurs dans une liste) ne le cassent pas. Des bibliothèques JSON et schémas refusent les champs inconnus par défaut : désactive-le. Et l'équipe ne retirera pas un champ utilisé par d'autres. Mais un champ utile qui manque reste une vraie erreur."
+ },
+ {
+  "id": "network-3-24",
+  "level": 3,
+  "q": "/v1/ envoie Sunset pour le 30 juin. Le 1er juin, les journaux montrent un partenaire qui appelle encore /v1/ chaque nuit. Que fais-tu d'abord ?",
+  "choices": [
+   "Le contacter, avec la date et le guide de la v2",
+   "Couper /v1/ maintenant : l'en-tête l'a prévenu",
+   "Retirer l'en-tête Sunset pour éviter les ennuis",
+   "Envoyer sans rien dire les appels /v1/ vers /v2/"
+  ],
+  "answer": 0,
+  "explain": "Un en-tête n'aide que si quelqu'un le lit : un script de nuit l'ignore. Les journaux te disent qui est encore là : préviens-les directement, avec la date et la façon de migrer. Couper avant le 30 juin trahit la date promise. Envoyer les appels v1 vers v2 leur donne des réponses dans une forme qu'ils ne lisent pas, pire qu'une erreur claire."
+ },
+ {
+  "id": "network-3-25",
+  "level": 3,
+  "q": "Ton API lit la version dans un en-tête. Certains clients ne l'envoient jamais. Quelle version doivent-ils recevoir ?",
+  "choices": [
+   "Une version par défaut fixe, écrite dans la doc",
+   "Toujours la plus récente",
+   "Une version devinée d'après l'adresse du client",
+   "Aucune : répondre 500 Internal Server Error"
+  ],
+  "answer": 0,
+  "explain": "Un défaut fixe laisse marcher les anciens clients : l'API de GitHub répond en version 2022-11-28 quand l'en-tête X-GitHub-Api-Version manque. Leur donner la plus récente les casse à chaque changement cassant, sans prévenir. Si tu exiges l'en-tête, réponds 400 Bad Request avec un message clair : un 500 dit que le serveur a échoué, pas le client."
  }
 ]

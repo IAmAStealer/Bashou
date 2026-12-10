@@ -933,5 +933,96 @@
   ],
   "answer": 0,
   "explain": "0.0.0.0:8080 means the program listens on every network, so the program is fine. A timeout means nothing came back: a firewall that drops is the usual suspect: the server's (firewall-cmd --list-all on Rocky, nft list ruleset on Debian) or one on the way, then the route. 127.0.0.1 would block the office for sure, and a name that doesn't exist fails before any connection."
+ },
+ {
+  "id": "network-1-22",
+  "level": 1,
+  "q": "Your API answers {\"total\": 42.5} and phone apps already use it. Which change can break those apps?",
+  "choices": [
+   "Renaming \"total\" to \"amount\"",
+   "Adding a new field \"currency\"",
+   "Adding a new URL /v1/refunds",
+   "Fixing a typo in the documentation"
+  ],
+  "answer": 0,
+  "explain": "Old apps still read \"total\": after a rename it is missing, and they crash or show nothing. Adding a field or a URL is usually safe: most clients skip what they don't know. Installed apps update slowly, so a rename or a removal needs a new version (/v2/) while the old one keeps running."
+ },
+ {
+  "id": "network-1-23",
+  "level": 1,
+  "q": "A script calls an API and the answer has the header Deprecation: @1798761599. What does it tell the script's owner?",
+  "choices": [
+   "It still works, but is on its way out: plan to move",
+   "The URL is already gone",
+   "The request failed: retry later",
+   "The answer is cached until that date"
+  ],
+  "answer": 0,
+  "explain": "Deprecated means: still working, but on its way out. The value is a date: @ then seconds since 1970 (RFC 9745), here 31 Dec 2026. The date it really stops answering comes in another header, Sunset (RFC 8594). A Link header with rel=\"deprecation\" points to the page that explains how to move."
+ },
+ {
+  "id": "network-2-28",
+  "level": 2,
+  "q": "Your API is at 2.4.1 and follows semantic versioning. You remove a field that clients read. What is the next version?",
+  "choices": [
+   "3.0.0",
+   "2.5.0",
+   "2.4.2",
+   "2.4.1: the number doesn't change"
+  ],
+  "answer": 0,
+  "explain": "Semantic versioning is MAJOR.MINOR.PATCH. Removing a field breaks clients, so MAJOR goes up and the others go back to 0: 3.0.0. 2.5.0 would be for something added (or marked deprecated) that keeps old clients working, 2.4.2 for a bug fix. In the URL, MAJOR 3 is /v3/."
+ },
+ {
+  "id": "network-2-29",
+  "level": 2,
+  "q": "You run /v1/ and /v2/ of your API side by side for a year. How do you keep the two from drifting apart?",
+  "choices": [
+   "One core code; /v1/ is a thin layer that translates",
+   "A copy of the code per version, in two folders",
+   "Fix bugs only in /v2/: /v1/ is the old one",
+   "Give each version its own database"
+  ],
+  "answer": 0,
+  "explain": "With one core, a bug fixed once is fixed for both, and /v1/ only turns new answers into the old shape (\"amount\" back to \"total\"). Two copies of the code drift: each fix must be made twice, and one day it isn't. Two databases would show clients different data for the same order."
+ },
+ {
+  "id": "network-2-30",
+  "level": 2,
+  "q": "A client script crashes since the API added a field \"currency\" to its answers. How should the script read answers?",
+  "choices": [
+   "Read the fields it needs, ignore unknown ones",
+   "Refuse any answer with an unknown field",
+   "Ask the API team to remove the field",
+   "Compare the whole answer to a saved copy"
+  ],
+  "answer": 0,
+  "explain": "This is a tolerant reader: it takes what it needs and skips the rest, so the safe changes of an API (new fields, new values in a list) don't break it. Some JSON libraries and schemas refuse unknown fields by default: turn that off. And the API team won't remove a field other clients use. Still check the fields you do need: missing ones are a real error."
+ },
+ {
+  "id": "network-3-24",
+  "level": 3,
+  "q": "/v1/ sends Sunset for June 30. On June 1st, the logs show a partner still calling /v1/ every night. What do you do first?",
+  "choices": [
+   "Contact them, with the date and the v2 guide",
+   "Turn /v1/ off now: the header warned them",
+   "Remove the Sunset header to avoid trouble",
+   "Silently send /v1/ calls to /v2/ instead"
+  ],
+  "answer": 0,
+  "explain": "A header only helps when someone reads it: a nightly script ignores it. The logs tell you who is still there, so tell them directly, with the date and how to move. Turning it off before June 30 breaks the date you promised. Sending v1 calls to v2 gives them answers in a shape they don't read, which is worse than a clear error."
+ },
+ {
+  "id": "network-3-25",
+  "level": 3,
+  "q": "Your API reads the version from a header. Some clients never send it. Which version should they get?",
+  "choices": [
+   "A fixed default version, written in the docs",
+   "Always the newest version",
+   "A version guessed from the client's address",
+   "None: answer 500 Internal Server Error"
+  ],
+  "answer": 0,
+  "explain": "A fixed default keeps old clients working: GitHub's API answers version 2022-11-28 when the header X-GitHub-Api-Version is missing. Giving them the newest one breaks them at every breaking change, without warning. If you want the header, answer 400 Bad Request with a clear message: a 500 says the server failed, not the client."
  }
 ]

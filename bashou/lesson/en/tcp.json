@@ -10,7 +10,7 @@
   "ss"
  ],
  "masters": [
-  "won loopback_lurker | tool ss 3",
+  "won loopback_lurker | tool ss 1",
   "won handshake_heron"
  ],
  "questions": [

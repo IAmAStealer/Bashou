@@ -1,0 +1,217 @@
+{
+ "title": "Versionner une API : la changer sans casser les clients",
+ "summary": "Changements cassants ou sans risque, /v1/ ou un en-tête, versions sémantiques, dépréciation datée, deux versions côte à côte, lecteurs tolérants, journal des changements.",
+ "pages": [
+  {
+   "scheme": [
+    " GET https://api.example.com/v1/orders/7",
+    " ┌──────────────────────┐",
+    " │ {\"id\": 7,            │",
+    " │  \"total\": 42.5,      │",
+    " │  \"status\": \"paid\"}   │",
+    " └──────────────────────┘",
+    "    ▲ appli mobile, version de 2024",
+    "    ▲ le script de nuit d'un partenaire",
+    "    ▲ ton propre site web"
+   ],
+   "point": 6,
+   "mark": [
+    "appli mobile",
+    "script de nuit"
+   ],
+   "text": [
+    "Une API HTTP répond du JSON à des programmes. Ses URL, ses champs et leurs types sont une promesse faite à ces programmes.",
+    "",
+    "- Utilisée par d'autres, l'API sert du code que tu ne vois pas.",
+    "- Une appli mobile reste installée des années ; le script d'un partenaire tourne la nuit, sans être relu avant de casser.",
+    "",
+    "Chaque changement pose donc une question : un ancien client marche-t-il encore ?"
+   ]
+  },
+  {
+   "scheme": [
+    " {\"id\": 7,",
+    "  \"total\": 42.5,",
+    "  \"status\": \"paid\",",
+    "  \"currency\": \"EUR\"}     ← ajouté",
+    "",
+    " ancienne appli : lit id, total, status",
+    "                  ignore \"currency\"  ✔"
+   ],
+   "point": 3,
+   "mark": [
+    "\"currency\": \"EUR\"",
+    "✔"
+   ],
+   "text": [
+    "Ajouter est en général sans risque : un client lit les champs qu'il connaît et ignore les autres.",
+    "",
+    "- Sans risque : un nouveau champ dans une réponse, une nouvelle URL, un nouveau paramètre facultatif.",
+    "- Risqué : un nouveau paramètre obligatoire. Les anciens clients ne l'envoient pas, et reçoivent une erreur."
+   ]
+  },
+  {
+   "scheme": [
+    " {\"id\": 7,",
+    "  \"amount\": 42.5,     ← renommé, était \"total\"",
+    "  \"status\": 2}        ← était \"paid\"",
+    "",
+    " ancienne appli : order.total → absent → plante ✘"
+   ],
+   "point": 1,
+   "mark": [
+    "\"amount\"",
+    "✘"
+   ],
+   "text": [
+    "Renommer ou supprimer un champ est un changement cassant : pour chaque client qui le lit, le champ a disparu.",
+    "",
+    "- Un nouveau type (\"paid\" devient 2) ou un nouveau sens (des euros deviennent des centimes) cassent aussi, sous le même nom.",
+    "- Pareil pour une URL supprimée, ou une nouvelle règle qui refuse ce qui passait hier.",
+    "",
+    "Un changement cassant demande une nouvelle version, et l'ancienne continue de tourner."
+   ]
+  },
+  {
+   "scheme": [
+    " version dans l'URL :",
+    "   GET /v1/orders/7     ← anciens clients",
+    "   GET /v2/orders/7     ← nouveaux clients",
+    "",
+    " version dans un en-tête :",
+    "   GET /orders/7",
+    "   X-GitHub-Api-Version: 2022-11-28"
+   ],
+   "point": 6,
+   "mark": [
+    "/v1/",
+    "/v2/",
+    "X-GitHub-Api-Version"
+   ],
+   "text": [
+    "Les clients disent quelle version ils parlent, dans l'URL ou dans un en-tête.",
+    "",
+    "- Dans l'URL : facile à voir dans les journaux et à essayer avec curl, mais chaque nouvelle version change toutes les URL.",
+    "- Dans un en-tête : les URL ne changent pas. L'API de GitHub lit une version datée ; sans l'en-tête, elle prend un défaut (2022-11-28), changé seulement quand elle ferme.",
+    "- Les deux marchent. Choisis-en un, documente-le, et garde-le."
+   ]
+  },
+  {
+   "scheme": [
+    "   2 . 4 . 1",
+    "   │   │   └─ CORRECTIF : un bug corrigé",
+    "   │   └───── MINEUR : un ajout",
+    "   └───────── MAJEUR : un changement cassant",
+    "",
+    " supprimer un champ : 2.4.1 → 3.0.0 → /v3/"
+   ],
+   "point": 3,
+   "mark": [
+    "MAJEUR",
+    "3.0.0"
+   ],
+   "text": [
+    "Le versionnage sémantique (semver.org) donne un sens au numéro : MAJEUR.MINEUR.CORRECTIF (MAJOR.MINOR.PATCH en anglais).",
+    "",
+    "- Seul un pas MAJEUR casse des clients. C'est ce numéro qui va dans /v2/.",
+    "- Marquer quelque chose comme déprécié est un pas MINEUR : ça marche encore.",
+    "- 0.y.z veut dire encore en développement : tout peut changer.",
+    "- Après 2.4.1, un nouveau champ donne 2.5.0, une correction de bug 2.4.2."
+   ]
+  },
+  {
+   "scheme": [
+    " $ curl -sI https://api.example.com/v1/orders/7",
+    " HTTP/2 200",
+    " Deprecation: @1798761599",
+    " Sunset: Wed, 30 Jun 2027 23:59:59 GMT",
+    " Link: <https://api.example.com/v2-guide>;",
+    "       rel=\"deprecation\""
+   ],
+   "point": 2,
+   "mark": [
+    "Deprecation:",
+    "Sunset:"
+   ],
+   "text": [
+    "Déprécié veut dire : ça marche encore, mais prévois de partir. Dis-le avec des dates, dans chaque réponse.",
+    "",
+    "- Deprecation (RFC 9745, 2025) : la date où c'est, ou ce sera, déprécié. @ puis des secondes depuis 1970 : ici le 31 déc. 2026.",
+    "- Sunset (RFC 8594) : quand ça cesse de répondre, jamais avant la date de dépréciation.",
+    "- Link rel=\"deprecation\" : la page qui explique comment migrer.",
+    "",
+    "Un script ne lit pas les en-têtes s'il n'est pas codé pour : préviens aussi les gens, dans le journal des changements et par mail."
+   ]
+  },
+  {
+   "scheme": [
+    "             ┌─▶ /v1/ ─┐",
+    " clients ────┤         ├─▶ un cœur, une base",
+    "             └─▶ /v2/ ─┘",
+    "",
+    " /v1/ : une fine couche, \"amount\" → \"total\"",
+    " journaux : qui appelle encore /v1/ ?"
+   ],
+   "point": 5,
+   "mark": [
+    "fine couche",
+    "qui appelle encore"
+   ],
+   "text": [
+    "Jusqu'au Sunset, les deux versions tournent. Garde un seul cœur, et une fine couche qui remet les nouvelles réponses dans l'ancienne forme.",
+    "",
+    "- Un bug corrigé dans le cœur l'est pour les deux. Deux copies du code divergent.",
+    "- Les journaux montrent qui appelle encore la v1 : contacte-les avant le Sunset, pas après.",
+    "- Chaque version gardée en vie coûte du travail : c'est pour ça qu'un Sunset a une date."
+   ]
+  },
+  {
+   "scheme": [
+    " l'API ajoute \"currency\" :",
+    "   ✔ lit id et total, ignore le reste",
+    "   ✘ échoue sur tout champ inconnu",
+    "",
+    " l'API ajoute le statut \"refunded\" :",
+    "   ✔ statut inconnu → affiché « autre »",
+    "   ✘ statut inconnu → plantage"
+   ],
+   "point": 5,
+   "mark": [
+    "✔",
+    "✘"
+   ],
+   "text": [
+    "Côté client, écris du code qui plie au lieu de casser : un lecteur tolérant.",
+    "",
+    "- Lis seulement les champs utiles ; ignore les inconnus.",
+    "- Attends-toi à de nouvelles valeurs dans une liste de choix : GitHub les compte comme des changements sans risque.",
+    "- Demande la version avec laquelle tu as testé, et surveille Deprecation et Sunset dans tes journaux."
+   ]
+  },
+  {
+   "scheme": [
+    " CHANGELOG.md",
+    " ## 2.5.0 - 2026-12-10",
+    " ### Added",
+    " - \"currency\" on orders",
+    " ### Deprecated",
+    " - /v1/: sunset on 2027-06-30, see the v2 guide",
+    "",
+    " ## 2.4.2 - 2026-11-02",
+    " ### Fixed",
+    " - total rounded to 2 decimals"
+   ],
+   "point": 4,
+   "mark": [
+    "### Deprecated"
+   ],
+   "text": [
+    "Un journal des changements (changelog) liste les changements pour ceux qui utilisent l'API : les plus récents d'abord, avec des dates.",
+    "",
+    "- Des groupes aident à le parcourir : Added, Changed, Deprecated, Removed, Fixed, Security (keepachangelog.com).",
+    "- Écris ce que ça change pour un client, pas tes messages de commit.",
+    "- Git garde l'historique du code ; le journal des changements dit ce que les utilisateurs doivent faire."
+   ]
+  }
+ ]
+}
