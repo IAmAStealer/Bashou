@@ -83,11 +83,11 @@
     "ça marche, sans alerte"
    ],
    "text": [
-    "Le plus dur : la vue dépend de ses tables, et SQLite ne les surveille qu'à moitié.",
+    "Le plus dur : SQLite ne surveille qu'à moitié les tables sous une vue.",
     "",
-    "- DROP COLUMN (SQLite 3.35+) refuse une colonne qu'une vue utilise.",
-    "- DROP TABLE ne dit rien. La vue échoue à sa prochaine lecture, et tout RENAME échoue ensuite : error in view customer_totals.",
-    "- CREATE VIEW ne vérifie pas les noms : lis une nouvelle vue une fois."
+    "- DROP COLUMN (SQLite 3.35+) refuse une colonne qu'une vue utilise, sauf si PRAGMA legacy_alter_table est ON (possible sur macOS).",
+    "- DROP TABLE ne dit rien : la vue échoue à sa prochaine lecture, et RENAME COLUMN échoue ensuite aussi.",
+    "- CREATE VIEW ne vérifie pas les noms. Donc lis chaque vue une fois après tout CREATE, ALTER ou DROP."
    ]
   },
   {

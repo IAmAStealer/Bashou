@@ -63,6 +63,8 @@ class SqliteFactsTest(unittest.TestCase):
 
     def setUp(self):
         self.db = sqlite3.connect(":memory:", isolation_level=None)
+        # CI 2026-12-10: Apple's SQLite (macOS /usr/bin/python3) starts with this ON; SQLite's default is OFF
+        self.db.execute("PRAGMA legacy_alter_table = OFF;")
         self.db.executescript(
             "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, city TEXT);"
             "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, product TEXT, total INTEGER);"
@@ -141,6 +143,19 @@ class SqliteFactsTest(unittest.TestCase):
     def test_a_broken_view_blocks_renames_elsewhere(self):
         self.db.execute("DROP TABLE orders;")
         with self.assertRaisesRegex(sqlite3.Error, "error in view customer_totals"):
+            self.db.execute("ALTER TABLE customers RENAME COLUMN city TO town;")
+
+    @unittest.skipIf(sqlite3.sqlite_version_info < (3, 35), "DROP COLUMN needs SQLite 3.35+")
+    def test_legacy_alter_table_lets_drop_column_break_the_view(self):
+        self.db.execute("PRAGMA legacy_alter_table = ON;")
+        self.db.execute("ALTER TABLE orders DROP COLUMN total;")
+        with self.assertRaises(sqlite3.Error):
+            self.totals()
+
+    def test_legacy_alter_table_gives_a_vaguer_rename_error(self):
+        self.db.execute("PRAGMA legacy_alter_table = ON;")
+        self.db.execute("DROP TABLE orders;")
+        with self.assertRaisesRegex(sqlite3.Error, "SQL logic error"):
             self.db.execute("ALTER TABLE customers RENAME COLUMN city TO town;")
 
     def test_instead_of_trigger_makes_a_view_take_inserts(self):

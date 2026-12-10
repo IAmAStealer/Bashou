@@ -109,11 +109,11 @@
     "works, no warning"
    ],
    "text": [
-    "The hard part: the view depends on its tables, and SQLite only half watches them.",
+    "The hard part: SQLite only half watches the tables under a view.",
     "",
-    "- DROP COLUMN (needs SQLite 3.35+) refuses a column a view uses.",
-    "- DROP TABLE says nothing. The view fails at its next read, and every RENAME then fails with: error in view customer_totals.",
-    "- CREATE VIEW doesn't check names: read a new view once."
+    "- DROP COLUMN (SQLite 3.35+) refuses a column a view uses, unless PRAGMA legacy_alter_table is ON (macOS can).",
+    "- DROP TABLE says nothing: the view fails at its next read, and RENAME COLUMN then fails too.",
+    "- CREATE VIEW doesn't check names. So read each view once after any CREATE, ALTER or DROP."
    ],
    "sql": [
     "SELECT name, spent FROM customer_totals;"
