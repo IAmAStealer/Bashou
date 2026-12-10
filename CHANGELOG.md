@@ -3,6 +3,20 @@
 Every release has a section here, written for players. CI refuses to tag a release without one
 (`python3 tools/changelog.py v1.2.3` prints the section it will publish).
 
+## v0.14.0 — 2026-12-10
+
+### Changes
+
+- New SQL lesson on indexes and triggers: why a search reads every row, how `CREATE INDEX` and `EXPLAIN QUERY PLAN` show the difference, what an index costs at each write, and triggers, the code SQLite keeps inside the database where other databases have stored procedures.
+- New SQL lesson on views: a saved query, not a copy, and why changing the tables under it is hard (dropped columns and tables, views on views, no `CREATE OR REPLACE`, versions side by side).
+- New lesson on versioning a web API: which changes break the clients you don't control, `/v1/` or a header, semantic versions, `Deprecation` and `Sunset` dates, tolerant readers and changelogs.
+- Two new AI lessons: agents and subagents (a fork or a fresh agent, writing the brief, a fresh reviewer, checking the summary it returns), then skills, MCP servers and how to save context.
+- 29 new adventure questions go with them.
+
+### Breaking changes
+
+- Breaking change: a pony read the new lesson on views, decided the best one was from the top of the hill and is still up there, admiring it. Bring it home with `bashou pony hoof`.
+
 ## v0.13.1 — 2026-11-19
 
 ### Changes
