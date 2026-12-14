@@ -1,0 +1,19 @@
+Package: bashou
+Architecture: all
+Version: 0.14.0
+Priority: optional
+Section: games
+Maintainer: Bashou <noreply@github.com>
+Depends: bash (>= 4.4), python3 (>= 3.9)
+Suggests: zsh
+Filename: ./bashou_0.14.0_all.deb
+Size: 768900
+MD5sum: 7d21dbaf1cdd37f9197242c2f8c4597d
+SHA1: d060574728ff3bfdaa2cc66b71e9737b4d74487c
+SHA256: 0829fb35c9882f3ffdc450e33ae61432b8dd9d308869ad0bfe29325a87775d84
+SHA512: f7535465612b4f487f9b3fe560519afa5d1fb8275a74e2768a083c27eaf07eb507edca9ce5e28d883233dcc8c04d9a417233a858cf84e0141d32f9064b426bec
+Homepage: https://github.com/IAmAStealer/Bashou
+Description: A pet in your terminal that grows as you learn bash (psst: bashou pony hay)
+ Bashou lives in the corner of your terminal and evolves as you use bash: fights, a quiz
+ adventure and hints teach the command line, offline. It's on for every user; bashou off hides it.
+

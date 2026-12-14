@@ -1,0 +1,19 @@
+Date: Mon, 14 Dec 2026 16:48:41 +0000
+Label: Bashou
+Origin: Bashou
+MD5Sum:
+ 0338967eddaa2b9409ca81389b5e65db              850 Packages
+ 90711607fa29428f202e8faf8c4468b0              594 Packages.gz
+ f5b7428f1f89cb6fc0a7d7db818cefbc               67 Release
+SHA1:
+ b6957a1cd0ad9e76153bf3478f8b616d4776b913              850 Packages
+ 7561d33a4d1bcf45779bd1d4b4952b3e0b46792f              594 Packages.gz
+ 1b73990efdc97ca6a45f9ca310056c2e95568228               67 Release
+SHA256:
+ 62106d118780be6f603200a88aff03f1e65455ce9972eee2ced36049c46e8b0f              850 Packages
+ 391782bab9cb48b1870406d11b1ec546d709f4a40db4251dc6a5c68a21e8da9c              594 Packages.gz
+ 374f1c099c894c5e6aeedced6c914b5ae54342c8226f1040b5ef4ef4bc8213a6               67 Release
+SHA512:
+ 7e4a3dff1e7d82b663ebeb876a5911576111ff1a97df6a288565f90e70eb95f752971990acf4c126e37339cbe4328cbbdf7e0791d911d09a32141ddda95f475d              850 Packages
+ d65b430e96eb424ad6a3b0d4e52faf4a835683645a7a063832e8a006ebaf6ae6901a51918979c2f2f1d74595b5b9a1ad4f64046b53d0aec6b3a2c532d278e85a              594 Packages.gz
+ 0f33cfb1ec53f23aee3f5d276ac4b2bc41c99375a970c1ce15deeb2f6e7162435126f07906c3e9f84523b17b70c8060a2bec7027279924028a8588f5ab929f9d               67 Release
